@@ -159,7 +159,7 @@ def export_bundle(public_dir, snapshot, series, *, inputs=None, scan_csv=None, r
         except OSError:
             if not destination.is_dir() or not same_bundle(stage, destination):
                 raise ValueError("現有圖表版本內容不同，已保留原版本")
-    publish_analysis(public_dir, snapshot, records, charts)
+    publish_analysis(public_dir, snapshot, records, charts, previous=previous, retained=retained)
     return destination
 
 

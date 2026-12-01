@@ -97,3 +97,35 @@ def test_published_net_channel_and_weekly_indicators_match_the_snapshot():
     for middle, upper, lower in net["channel"]:
         assert upper > middle > lower
         assert upper - middle == pytest.approx(middle - lower, abs=2e-6)
+
+
+def test_latest_snapshot_has_a_keltner_channel_for_every_candidate():
+    public = Path(__file__).resolve().parents[1] / "web/public/data"
+    snapshot = json.loads((public / "snapshot-2026-11-30.json").read_text())
+    analysis = json.loads((public / "workbench-analysis" / (snapshot["snapshot_id"] + ".json")).read_text())
+    records = candidates(snapshot)
+    assert len(records) == 33
+    for (market, ticker), row in records.items():
+        stock = analysis["stocks"][f"{market}:{ticker}"]
+        assert stock["date"] == row["date"]
+        assert len(stock["channel"]) == len(row["closes"])
+        middle, upper, lower = stock["channel"][-1]
+        assert upper > middle > lower
+        assert upper - middle == pytest.approx(middle - lower, abs=2e-6)
+
+
+def test_retained_market_carries_the_same_date_channel(tmp_path):
+    from jp_us_screener.workbench_analysis import publish_analysis
+
+    public = Path(__file__).resolve().parents[1] / "web/public/data"
+    snap = json.loads((public / "snapshot-2026-11-30.json").read_text())
+    old_path = public / "workbench-analysis" / (snap["snapshot_id"] + ".json")
+    prior = json.loads(old_path.read_text())
+    analysis_path = tmp_path / "workbench-analysis" / old_path.name
+    analysis_path.parent.mkdir()
+    analysis_path.write_text(old_path.read_text())
+    output = publish_analysis(tmp_path, {**snap, "snapshot_id": "partial"}, candidates(snap),
+                              charts={}, previous=snap, retained={"US"})
+    stocks = json.loads(output.read_text())["stocks"]
+    assert stocks["US:ROIV"] == prior["stocks"]["US:ROIV"]
+    assert stocks["JP:3402"]["channel"] == []

@@ -57,10 +57,18 @@ def analyze(closes, bars=(), sessions=(), source=None):
     return result
 
 
-def publish_analysis(public_dir, snapshot, records, charts=None):
+def publish_analysis(public_dir, snapshot, records, charts=None, *, previous=None, retained=()):
     """Publish one lookup file without changing the original scan or chart JSON."""
     version = snapshot["snapshot_id"]
     public = Path(public_dir)
+    prior_stocks = {}
+    if previous and retained:
+        prior_version = previous["snapshot_id"]
+        prior_path = public / "workbench-analysis" / f"{prior_version}.json"
+        if prior_path.is_file():
+            lookup = json.loads(prior_path.read_text(encoding="utf-8"))
+            if lookup.get("snapshot_id") == prior_version:
+                prior_stocks = lookup["stocks"]
     stocks = {}
     for (market, ticker), row in records.items():
         key = f"{market}:{ticker}"
@@ -69,6 +77,10 @@ def publish_analysis(public_dir, snapshot, records, charts=None):
             chart = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         else:
             chart = charts.get(key, {})
+        prior = prior_stocks.get(key)
+        if not chart and market in retained and prior and prior.get("date") == row["date"]:
+            stocks[key] = prior
+            continue
         stocks[key] = {
             "date": row["date"],
             **analyze(row.get("closes") or [], chart.get("bars", []), chart.get("sessions", []), chart.get("source")),

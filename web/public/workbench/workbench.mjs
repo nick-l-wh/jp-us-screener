@@ -246,7 +246,7 @@ async function loadSelection() {
       note('正在載入 ' + market + ' · ' + ticker + ' · ' + date + ' 的掃描快照…');
       const [data, lookup] = await Promise.all([
         readBundle(root, snapshot),
-        read('../data/workbench-analysis/' + encodeURIComponent(snapshot) + '.json?v=5', '指標').catch(() => null),
+        read('../data/workbench-analysis/' + encodeURIComponent(snapshot) + '.json?v=6', '指標').catch(() => null),
       ]);
       if (token !== requestNumber) return;
       verifyBundle(data,snapshot);
@@ -275,9 +275,11 @@ async function loadSelection() {
     $('close-chart').hidden = true;
     if (!s.chart) {
       if (closePoints.length) {
-        const hasChannel = closePoints.some(point => Number.isFinite(point.upper));
-        $('no-chart').textContent = '最近 ' + closePoints.length + ' 個收市價。' +
-          (hasChannel ? 'Keltner 上下軌按日線高低及收市價計算。' : 'Keltner 上下軌等候同日 OHLCV。') +
+        const channelPoints = closePoints.filter(point => Number.isFinite(point.upper)).length;
+        const channelNote = channelPoints === 0 ? 'Keltner 上下軌等候同日 OHLCV。'
+          : channelPoints < closePoints.length ? 'Keltner 上下軌由累積足夠日線後開始顯示。'
+          : 'Keltner 上下軌按日線高低及收市價計算。';
+        $('no-chart').textContent = '最近 ' + closePoints.length + ' 個收市價。' + channelNote +
           (metrics?.source ? '歷史行情來源 ' + metrics.source + '。' : '');
       }
       renderChart();
