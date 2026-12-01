@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_ingest_diagnostics():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "820ba67e10634ae7"
+    assert snapshot["snapshot_id"] == "4f7b5564be205514"
     assert ingest["snapshot_id"] == snapshot["snapshot_id"]
     eligible = _eligible(snapshot)
     for market in ("US", "JP"):
@@ -45,10 +45,19 @@ def test_snapshot_omissions_match_the_ingest_diagnostics():
         extra = eligible[market] - listed
         assert not extra
         assert len(eligible[market]) == snapshot["markets"][market]["eligible_stocks"]
-        assert set(missing) == set(ingest["no_bars"][market]) | set(ingest["jump"][market])
+        assert set(missing) == set(ingest["no_bars"][market]) | set(ingest["jump"][market]) | set(ingest["ohlc"][market])
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["jump"][market])
+        assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
+        assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
     assert set(ingest["jump"]["US"]) == {"BMNR"}
+    assert set(ingest["ohlc"]["JP"]) == set()
+    assert set(ingest["ohlc"]["US"]) == {
+        "V", "UBER", "SNOW", "GLW", "AON", "EXR", "MTB", "ADM", "OTIS", "WST", "SYF", "GPN",
+        "HEI-A", "RGA", "RBA", "WPC", "CCK", "RPM", "DINO", "DTM", "EVR", "SSB", "DCI", "BRX",
+        "SCI", "PRI", "CFR", "MUSA", "KMX", "TFX", "CHE", "AGCO", "RLI", "FNB", "INGR", "EXP",
+        "WTM", "CUZ", "SON", "NEU", "MDU", "KD", "PSN", "MSGR", "BF-A", "LEN-B",
+    }
     assert set(ingest["no_bars"]["JP"]) == {"641A", "642A", "646A"}
     assert set(ingest["jump"]["JP"]) == {"8303", "8377"}
     short = [row for row in snapshot["cohort_ranks"]["unranked"] if row["reason"] == "indicator_score_unavailable"]
