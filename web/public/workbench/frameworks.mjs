@@ -30,6 +30,7 @@ export const frameworks = {
     {
       title: '三大反轉形態',
       open: true,
+      showMissing: false,
       topics: [
         ['WRR · 闊幅反轉', ['WRR'], [
           '三項前置條件缺一不可。先有明顯單邊延伸，再有波幅同成交量急擴，高潮棒收市完全喺 Keltner 通道外。中線係 20 EMA，上下軌係 20 EMA ± 2.5 × ATR。',

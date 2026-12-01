@@ -2,7 +2,7 @@ import { addCloseAverages, addIndicators, weeklyPoints } from './indicators.mjs?
 import { createCharts, renderCloses } from './chart.mjs?v=3';
 import { inspect } from './rules.mjs?v=3';
 import { checkDirection, checkHealthyMarket, checkWeeklyMomentum } from './criteria.mjs?v=4';
-import { frameworks } from './frameworks.mjs?v=3';
+import { frameworks } from './frameworks.mjs?v=5';
 
 const $ = id => document.getElementById(id);
 const names = {adx: 'ADX', pullback: 'Pullback', squeeze: 'Squeeze', turtle: 'Turtle Soup Plus One', weak: 'Weak ADX', young: 'Young Trend'};
@@ -185,6 +185,10 @@ function trendChecks() {
     ...checkDirection(bar ?? {plus, minus}, metrics?.ti65),
     ...checkWeeklyMomentum(week, format(bar?.high)),
   ];
+  if (week && metrics?.weeklySource) {
+    const macd = checks.find(item => item.label.startsWith('週線 MACD'));
+    macd.detail += ' 週線行情來源 ' + metrics.weeklySource + '。';
+  }
   if (selected.context?.newHigh === true && week?.slope < 0) {
     const warning = checks.find(item => item.label === '死兆星新高');
     if (warning) Object.assign(warning, {detail:'來源確認股價創新高，週線慢線向下。',status:'blocked'});
@@ -212,7 +216,7 @@ function renderCriteria() {
         check.append(node('b',label),node('span',statusLabel ?? results[status] ?? status,status),node('p',detail));
         topic.append(check);
       }
-      if (!measured.length) topic.append(node('p',bars.length ? '待核對形態及來源數據。' : '檢核資料不足。','criteria-missing'));
+      if (!measured.length && group.showMissing !== false) topic.append(node('p',bars.length ? '待核對形態及來源數據。' : '檢核資料不足。','criteria-missing'));
       details.append(topic);
     }
     return details;
@@ -242,7 +246,7 @@ async function loadSelection() {
       note('正在載入 ' + market + ' · ' + ticker + ' · ' + date + ' 的掃描快照…');
       const [data, lookup] = await Promise.all([
         readBundle(root, snapshot),
-        read('../data/workbench-analysis/' + encodeURIComponent(snapshot) + '.json', '指標').catch(() => null),
+        read('../data/workbench-analysis/' + encodeURIComponent(snapshot) + '.json?v=5', '指標').catch(() => null),
       ]);
       if (token !== requestNumber) return;
       verifyBundle(data,snapshot);
