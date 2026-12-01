@@ -3,12 +3,22 @@ import { buildCoverageNote, coverageFromSnapshot, type IngestDiagnostics, type P
 import { SCAN_ROUTES, ScanResults, type MarketCode } from "./ScanResults";
 import { buildCriteria, CRITERIA_HEADING } from "./scanCriteria";
 import type { TradingDay } from "./history";
-import { hitLabel } from "./publication";
+import { hitLabel, publishedMarketAsOf, type PublicationNotice } from "./publication";
 import type { Snapshot } from "./types";
 
 const SCAN_IDS = SCAN_ROUTES.map(scan => scan.id);
 
-export function MarketResults({ market, scanId, history, choice, onChoose, onImport, error, loading, snapshotId, snapshot, universe, ingest }: {
+const SESSION_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function sessionLabel(value: string | null | undefined): string {
+  return typeof value === "string" && SESSION_DATE.test(value) ? value : "未有";
+}
+
+export function publishedSnapshotSentence(dates: { US?: string | null; JP?: string | null } | null | undefined): string {
+  return `已公布快照是美國 ${sessionLabel(dates?.US)}、日本 ${sessionLabel(dates?.JP)}。`;
+}
+
+export function MarketResults({ market, scanId, history, choice, onChoose, onImport, error, loading, snapshotId, snapshot, universe, ingest, publishedAsOf, publication }: {
   market: MarketCode;
   scanId: string | null;
   history: Record<string, TradingDay>;
@@ -21,6 +31,8 @@ export function MarketResults({ market, scanId, history, choice, onChoose, onImp
   snapshot?: Snapshot | null;
   universe?: PublicUniverse | null;
   ingest?: IngestDiagnostics | null;
+  publishedAsOf?: { US: string | null; JP: string | null } | null;
+  publication?: PublicationNotice | null;
 }) {
   const marketPath = "#/" + market.toLowerCase();
   const [enabled, setEnabled] = useState<Record<string, boolean>>(() => Object.fromEntries(SCAN_IDS.map(id => [id, true])));
@@ -41,6 +53,7 @@ export function MarketResults({ market, scanId, history, choice, onChoose, onImp
   });
   const day = history[selected?.key] ?? null;
   const date = selected?.date ?? null;
+  const publishedDates = publishedAsOf ?? publishedMarketAsOf(snapshot ?? null, publication ?? null);
   const meta = SCAN_ROUTES.find(scan => scan.id === scanId);
   const used = SCAN_IDS.filter(id => enabled[id]).length;
   const resultsHref = `${marketPath}/${scanId ?? "adx"}`;
@@ -102,7 +115,7 @@ export function MarketResults({ market, scanId, history, choice, onChoose, onImp
               <div className="screen-info">
                 <p>You have used <strong>{used}</strong> of your <strong>6</strong> scans</p>
                 <p className="screen-source">資料日期：{date ?? "—"} ｜ {sourceNote(day, snapshotId)}</p>
-                <p className="screen-source" data-testid="universe-rule">宇宙是 Russell 1000 與 TOPIX 500，不再按市值分成大型與中型。Squeeze 與 Weak ADX 不再使用市值條件。已公布快照是美國 2026-11-25、日本 2026-11-26。</p>
+                <p className="screen-source" data-testid="universe-rule">宇宙是 Russell 1000 與 TOPIX 500，不再按市值分成大型與中型。Squeeze 與 Weak ADX 不再使用市值條件。{publishedSnapshotSentence(publishedDates)}</p>
               </div>
               <Coverage note={day?.notice} snapshot={snapshot} universe={universe} ingest={ingest} market={market} date={date} demo={day?.demo} />
               <div className="screen-table-wrap">
@@ -179,7 +192,7 @@ function Coverage({ note, snapshot, universe, ingest, market, date, demo }: {
   return (
     <details className="screen-caveat">
       <summary>覆蓋範圍與限制</summary>
-      {historical && <p className="screen-source">這段是 2026-11-20 快照當時的說明，不是現在的宇宙規則。現行宇宙是 Russell 1000 與 TOPIX 500，不再按市值分成大型與中型。</p>}
+      {historical && <p className="screen-source">這段是 {sessionLabel(date)} 快照當時的說明，不是現在的宇宙規則。現行宇宙是 Russell 1000 與 TOPIX 500，不再按市值分成大型與中型。</p>}
       {paragraphs.length > 0 && (
         <div className="publication-note" data-testid="publication-note">
           {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}

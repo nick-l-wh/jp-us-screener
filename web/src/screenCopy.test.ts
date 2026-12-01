@@ -3,8 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import type { TradingDay } from "./history";
 import { MarketResults } from "./MarketResults";
+import { isPublicationNotice, publishedMarketAsOf, type PublicationNotice } from "./publication";
+import type { Snapshot } from "./types";
 import universeJson from "../public/data/universe.json";
 import ingestJson from "../public/data/ingest-diagnostics.json";
+import latestJson from "../public/data/latest.json";
+import publicationJson from "../public/data/publication.json";
 import {
   buildCoverageNote,
   expectedWeekdaySession,
@@ -174,7 +178,15 @@ function notedHistory(): Record<string, TradingDay> {
   return { [day.key]: day };
 }
 
-function renderPage(scanId: string | null, history: Record<string, TradingDay> = {}) {
+function renderPage(
+  scanId: string | null,
+  history: Record<string, TradingDay> = {},
+  extra: {
+    publishedAsOf?: { US: string | null; JP: string | null } | null;
+    publication?: PublicationNotice | null;
+    snapshot?: Snapshot | null;
+  } = {},
+) {
   return renderToStaticMarkup(createElement(MarketResults, {
     market: "US",
     scanId,
@@ -182,7 +194,13 @@ function renderPage(scanId: string | null, history: Record<string, TradingDay> =
     onChoose: () => undefined,
     onImport: () => undefined,
     error: null,
+    ...extra,
   }));
+}
+
+function requirePublication(): PublicationNotice {
+  if (!isPublicationNotice(publicationJson)) throw new Error("publication.json 不是公布說明");
+  return publicationJson;
 }
 
 describe("scan criteria", () => {
@@ -217,6 +235,71 @@ describe("scan criteria", () => {
     expect(pullback.scans[0].text).not.toContain("90 日 ROC");
     expect(pullback.scans[0].text).not.toContain("Young Trend");
     expect(buildCriteria("not-a-scan").scans).toHaveLength(6);
+  });
+
+  test("Your Scans names each published market session", () => {
+    const latest = latestJson as unknown as Snapshot;
+    const publication = requirePublication();
+    const dates = publishedMarketAsOf(latest, publication);
+    expect(dates).toEqual({
+      US: latest.markets.US?.as_of ?? null,
+      JP: latest.markets.JP?.as_of ?? null,
+    });
+    expect(publication.sessions).toEqual({ US: dates.US, JP: dates.JP });
+    expect(publication.snapshot_id).toBe(latest.snapshot_id);
+    const page = renderPage(null, notedHistory(), { publishedAsOf: dates, publication });
+    expect(page).toContain(`已公布快照是美國 ${dates.US}、日本 ${dates.JP}。`);
+    expect(page).toContain('data-testid="universe-rule"');
+    expect(page).not.toContain("美國 2026-11-25、日本 2026-11-26");
+    expect(page).not.toContain("2026-11-20 快照");
+  });
+
+  test("a missing published session is shown as 未有", () => {
+    const partial = renderPage(null, {}, { publishedAsOf: { US: "2026-11-30", JP: null } });
+    expect(partial).toContain("已公布快照是美國 2026-11-30、日本 未有。");
+    const blank = renderPage(null, {});
+    expect(blank).toContain("已公布快照是美國 未有、日本 未有。");
+    const invalid = renderPage(null, {}, { publishedAsOf: { US: "11/30/2026", JP: "" } });
+    expect(invalid).toContain("已公布快照是美國 未有、日本 未有。");
+    expect(invalid).not.toContain("11/30/2026");
+  });
+
+  test("publication sessions fill a market date the snapshot omits", () => {
+    const notice: PublicationNotice = {
+      snapshot_id: "4f7b5564be205514",
+      as_of: "2026-11-30",
+      title: "已公布 2026-11-30",
+      body: "",
+      sessions: { US: "2026-11-30", JP: "2026-11-30" },
+      scans: { US: {}, JP: {} },
+    };
+    expect(publishedMarketAsOf({ markets: { US: { as_of: null } } }, notice)).toEqual({
+      US: "2026-11-30",
+      JP: "2026-11-30",
+    });
+    expect(publishedMarketAsOf({ markets: { US: { as_of: "2026-11-28" }, JP: { as_of: "not-a-date" } } }, notice)).toEqual({
+      US: "2026-11-28",
+      JP: "2026-11-30",
+    });
+    expect(publishedMarketAsOf(null, null)).toEqual({ US: null, JP: null });
+    const page = renderPage(null, {}, {
+      snapshot: { markets: { JP: { as_of: "2026-11-30", eligible_stocks: 1, stale: 0, calendar: "" } } } as unknown as Snapshot,
+      publication: notice,
+    });
+    expect(page).toContain("已公布快照是美國 2026-11-30、日本 2026-11-30。");
+  });
+
+  test("old coverage names that day's session instead of a fixed snapshot date", () => {
+    const day: TradingDay = {
+      ...notedHistory()["US:2026-11-25"],
+      notice: "當時按市值劃分大型與中型。",
+    };
+    const page = renderPage(null, { [day.key]: day }, { publishedAsOf: { US: "2026-11-30", JP: "2026-11-30" } });
+    expect(page).toContain("這段是 2026-11-25 快照當時的說明，不是現在的宇宙規則。");
+    expect(page).not.toContain("2026-11-20");
+    const undated: TradingDay = { ...day, key: "US:missing", date: "" };
+    const missing = renderPage(null, { [undated.key]: undated });
+    expect(missing).toContain("這段是 未有 快照當時的說明");
   });
 
   test("Your Scans shows the coverage note and no criteria", () => {

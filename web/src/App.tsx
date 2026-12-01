@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { recentHistory, snapshotDays, updateHistory, type TradingDay } from "./history";
 import { asset } from "./asset";
-import { applyPublication, choosePublishedDay, hitLabel, isPublicationNotice, publishedSession, unavailableCopy, type PublicationNotice } from "./publication";
+import { applyPublication, choosePublishedDay, hitLabel, isPublicationNotice, publishedMarketAsOf, publishedSession, unavailableCopy, type PublicationNotice } from "./publication";
 import { preflightCsv, toCsv, type PreflightReport } from "./csv";
 import { cohortLabel, diffLabel, formatNumber, formatRank, formatVolume, statusLabel } from "./format";
 import { isIngestDiagnostics, isPublicUniverse, type IngestDiagnostics, type PublicUniverse } from "./coverageNote";
@@ -92,6 +92,7 @@ export function App() {
   });
   const [chosen, setChosen] = useState<Partial<Record<Market, string>>>({});
   const [notice, setNotice] = useState<PublicationNotice | null>(null);
+  const [publishedAsOf, setPublishedAsOf] = useState<{ US: string | null; JP: string | null } | null>(null);
   const [loadingPublished, setLoadingPublished] = useState(true);
   const [realSnap, setRealSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -134,6 +135,7 @@ export function App() {
       }
       if (!active) return;
       setNotice(loadedNotice);
+      setPublishedAsOf(publishedMarketAsOf(publishedSnap, loadedNotice));
       let stored: Record<string, TradingDay> = {};
       try {
         stored = await updateHistory(publishedDays);
@@ -300,6 +302,8 @@ export function App() {
       snapshot={realSnap}
       universe={universe}
       ingest={ingest}
+      publishedAsOf={publishedAsOf}
+      publication={notice}
       error={error}
       onImport={file => void onSnapshotFile(file)}
       onChoose={key => setChosen(current => ({ ...current, [route.market]: key }))} />;

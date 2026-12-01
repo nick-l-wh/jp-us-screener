@@ -17,6 +17,20 @@ export function publishedSession(notice: PublicationNotice, market: "US" | "JP")
   return notice.sessions?.[market] || notice.as_of;
 }
 
+export function publishedMarketAsOf(
+  snapshot: { markets?: Partial<Record<"US" | "JP", { as_of?: string | null } | undefined>> } | null,
+  notice: PublicationNotice | null,
+): { US: string | null; JP: string | null } {
+  return {
+    US: dated(snapshot?.markets?.US?.as_of) ?? (notice ? dated(publishedSession(notice, "US")) : null),
+    JP: dated(snapshot?.markets?.JP?.as_of) ?? (notice ? dated(publishedSession(notice, "JP")) : null),
+  };
+}
+
+function dated(value: string | null | undefined): string | null {
+  return typeof value === "string" && DATE.test(value) ? value : null;
+}
+
 const STATUSES = new Set<ScanPublication>(["valid", "not_valid", "incomplete"]);
 
 export function isPublicationNotice(value: unknown): value is PublicationNotice {
