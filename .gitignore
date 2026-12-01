@@ -26,6 +26,7 @@ web/public/demo/*.tmp
 # Local exports and market data
 *.html
 !web/index.html
+!web/public/workbench/index.html
 web/public/comparison/
 web/src/review/
 *.xlsx

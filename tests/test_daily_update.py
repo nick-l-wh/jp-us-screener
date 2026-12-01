@@ -1089,3 +1089,37 @@ def _quote_for(item: LoadedSymbol, session: date) -> dict:
 
 def test_bars_used_by_the_fixture_are_not_weekend_rows():
     assert Bar("US", "AAA", "2026-11-23", 1, 1, 1, 1, 1, "split_and_dividend").date == "2026-11-23"
+
+
+def test_local_workbench_publishes_japan_then_late_us_without_changing_japan(tmp_path):
+    public = tmp_path / "public"
+    required = dict(
+        public_dir=public,
+        config_path=ROOT / "config/default.json",
+        cache_dir=tmp_path / "cache",
+        build_workbench=True,
+    )
+    friday = date(2026, 11, 27)
+    monday = date(2026, 11, 30)
+    morning = datetime(2026, 12, 1, 8, 0, tzinfo=HKT)
+
+    def current():
+        return json.loads((public / "latest.json").read_text())
+
+    assert run_update(**required, now=datetime(2026, 11, 28, 8, tzinfo=HKT),
+                      load=lambda *_: _loaded(friday, friday)) == 0
+    before = current()
+    delayed_us = _loaded(monday, monday)
+    delayed_us.symbols["US"] = []
+    assert run_update(**required, now=morning, load=lambda *_: delayed_us) == 0
+    partial = current()
+    assert partial["markets"]["US"] == before["markets"]["US"]
+    assert partial["markets"]["JP"]["as_of"] == monday.isoformat()
+
+    late_us = _loaded(monday, friday)
+    assert run_update(**required, now=morning, load=lambda *_: late_us) == 0
+    final = current()
+    assert final["markets"]["US"]["as_of"] == monday.isoformat()
+    assert final["markets"]["JP"] == partial["markets"]["JP"]
+    for scan_id, scan in final["scans"].items():
+        assert scan["markets"]["JP"] == partial["scans"][scan_id]["markets"]["JP"]

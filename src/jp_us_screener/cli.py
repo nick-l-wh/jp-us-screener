@@ -75,6 +75,14 @@ def main(argv: list[str] | None = None) -> int:
     update.add_argument("--cache-dir", default="data/update-cache")
     update.add_argument("--check", action="store_true", help="檢查指數名單。加上 --prices-dir 時只讀本機 CSV，不呼叫 Yahoo")
     update.add_argument("--prices-dir", default="", help="本機日線 CSV 目錄（Date, Open, High, Low, Close, AdjClose, Volume）。設定後不呼叫 Yahoo")
+    update.add_argument("--workbench-inputs", help="對應快照的市寬及交易計劃 JSON")
+
+    charts = sub.add_parser("charts", help="由 Grok Bot 的價格 CSV 為已驗收的快照匯出圖表")
+    charts.add_argument("--snapshot", default="web/public/data/latest.json")
+    charts.add_argument("--prices-dir", required=True)
+    charts.add_argument("--scan-csv", help="逐隻核對美日六項掃描名單")
+    charts.add_argument("--workbench-inputs", help="對應快照的市寬及交易計劃 JSON")
+    charts.add_argument("--public-dir", default="web/public/data")
 
     args = parser.parse_args(argv)
     try:
@@ -93,6 +101,14 @@ def main(argv: list[str] | None = None) -> int:
             from jp_us_screener.update import main_update
 
             return main_update(args)
+        if args.cmd == "charts":
+            from jp_us_screener.workbench import export_from_csv
+
+            try:
+                return export_from_csv(args)
+            except (OSError, ValueError) as exc:
+                print(f"failed: {exc}", file=sys.stderr)
+                return 1
     except (ImportError_, PipelineError, ProviderNotConfigured) as exc:
         print(str(exc), file=sys.stderr)
         return 1

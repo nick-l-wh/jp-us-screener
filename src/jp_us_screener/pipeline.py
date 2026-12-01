@@ -94,6 +94,7 @@ def compute_snapshot(
     mode: str = "real",
     generated_at: str | None = None,
     previous: dict | None = None,
+    retain_markets: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     if mode not in {"real", "demo"}:
         raise PipelineError(f"mode 必須是 real 或 demo：{mode}")
@@ -109,6 +110,28 @@ def compute_snapshot(
 
     _assign_ranks(prepared, config)
     snapshot = _assemble(prepared, config, mode, generated_at, previous)
+    if retain_markets:
+        if previous is None or previous["config"] != snapshot["config"] or previous["semantics_version"] != snapshot["semantics_version"]:
+            raise PipelineError("沿用市場的掃描規則或設定與本輪不同")
+        for market in retain_markets:
+            snapshot["markets"][market] = previous["markets"][market]
+            snapshot["cohort_ranks"][market] = previous["cohort_ranks"][market]
+            for scan_id, scan in snapshot["scans"].items():
+                scan["markets"][market] = previous["scans"][scan_id]["markets"][market]
+
+        def belongs(row: dict) -> bool:
+            return row["qualified_symbol"].split(":", 1)[0] in retain_markets
+
+        for name, rows in snapshot["universe_diagnostics"].items():
+            snapshot["universe_diagnostics"][name] = [
+                *rows, *(row for row in previous["universe_diagnostics"][name] if belongs(row)),
+            ]
+        snapshot["diagnostic_counts"] = {key: len(rows) for key, rows in snapshot["universe_diagnostics"].items()}
+        snapshot["cohort_ranks"]["unranked"].extend(
+            row for row in previous["cohort_ranks"]["unranked"] if belongs(row)
+        )
+        if any(snapshot["diagnostic_counts"].values()) or _scan_diag(snapshot["scans"]):
+            snapshot["status"] = "complete_with_diagnostics"
     snapshot["snapshot_id"] = _snapshot_id(snapshot)
     return snapshot
 

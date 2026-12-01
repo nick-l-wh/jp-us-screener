@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-在「資料工具」匯入 Python 產生的快照 JSON。瀏覽器為美股和日股各自保留最近 15 個交易日，按交易日期排序。同一市場同日匯入修訂版會更新該日記錄。沒有更後的交易日時，頁面顯示已公布的美國 2026-11-25、日本 2026-11-26 結果。2026-11-20 的舊快照仍留在 `snapshot-2026-11-20.json`，那一份是改規則之前的計算。2026-11-26 起，美股宇宙是 Russell 1000，日股宇宙是 TOPIX 500（Core30、Large70、Mid400）。
+在「資料工具」匯入 Python 產生的快照 JSON。瀏覽器為美股和日股各自保留最近 15 個交易日，按交易日期排序。同一市場同日匯入修訂版會更新該日記錄。沒有更後的交易日時，頁面顯示網站最近公布的美日交易日。2026-11-20 的舊快照仍留在 `snapshot-2026-11-20.json`，那一份是改規則之前的計算。2026-11-26 起，美股宇宙是 Russell 1000，日股宇宙是 TOPIX 500（Core30、Large70、Mid400）。
 
 ## 計算快照
 
@@ -38,32 +38,27 @@ npm run build
 python standalone.py ../screener.html
 ```
 
-用瀏覽器開啟產生的 HTML 即可在離線環境匯入快照。公開檔是美國 2026-11-25、日本 2026-11-26 的 `web/public/data/latest.json`，同內容的 `snapshot-us-2026-11-25-jp-2026-11-26.json`，以及先前的 `snapshot-2026-11-20.json`。完整行情歷史不在庫內。
+用瀏覽器開啟產生的 HTML 即可在離線環境匯入快照。公開目錄以 `latest.json` 指向最近掃描。網站發布候選股圖表所需的行情，原始價格 CSV 保存在本機。
 
 ## 每日更新
 
-Grok Bot 會在香港時間星期一至六約 08:00 啟動（UTC+8，不隨美國夏令時間改鐘）。接受啟動的窗口是 07:45–08:15。
+所有時間均為香港時間。Asia Breadth MM 平日約 17:00 更新港股、日股及澳股，星期六沿用星期五日股檔。星期一至六 06:15 更新美股，約需 40 分鐘，成功保持安靜，失敗在 Asia Breadth MM 對話回報。
 
-在專案根目錄執行：
+Grok Bot 星期一至六約 08:00（07:45–08:15）取得 Asia Breadth MM 的最新已收市 CSV。星期日沒有自動更新。每日掃描入口在專案根目錄執行。
 
 ```sh
 python -m pip install -e .
-python -m jp_us_screener update
+python -m jp_us_screener update --prices-dir /path/to/asia-breadth-prices
 ```
 
-`scripts/update_public_snapshot.py` 是同一條命令。本機價格路徑是：
+日線 CSV 欄位為 `Date, Open, High, Low, Close, AdjClose, Volume`，可附 `AdjOpen, AdjHigh, AdjLow`。支援 `us/` 與 `jp/` 目錄。這個入口以 CSV 為來源，兩個市場分別以已完成的實際交易日驗證。資料遲到時沿用該市場的已公布結果，其他市場有新時段仍可公布。補跑會沿用仍然較新的已公布市場。若兩邊均無新時段，不重發。驗證失敗時保留上一份有效結果。
+
+Python 會在 `web/public/data/workbench/<snapshot_id>/` 產生 `signals.json` 和每隻候選的 `charts/<market>/<ticker>.json`，並核對收市價、成交量和交易日。瀏覽器使用這些 JSON 顯示圖表和候選。若對應 OHLCV 尚未發布，工作台可顯示同一快照內已有的收市價序列。要補齊已發布快照的完整日 K，可使用原本的 Asia Breadth MM CSV：
 
 ```sh
-python -m jp_us_screener update --prices-dir /path/to/prices
+python -m jp_us_screener charts --snapshot web/public/data/latest.json --prices-dir /path/to/asia-breadth-prices
 ```
-`--prices-dir` 讀公開資料形式的日線 CSV，欄位是 `Date, Open, High, Low, Close, AdjClose, Volume`，也可以多 `AdjOpen, AdjHigh, AdjLow`。目錄可以是一層 CSV，或分成 `us/` 與 `jp/`。缺價、檔案對上多個路徑、或可用行情不足八成，都會失敗並保留上一個公開快照，不會補 0，也不會填示範數據。
 
-標準輸出裡，`unchanged US <日期> JP <日期>` 表示兩個市場的已完成交易日都沒有新過已公布快照，檔案不會改。`published <快照 id> US <日期> JP <日期>` 表示已寫入。`failed:` 表示失敗，公開檔維持原樣。退出碼 0 是 unchanged 或 published，1 是失敗。
+`published` 表示本地資料已寫入。只有通過驗證並推送到 GitHub 的結果會由 Pages 發布。發布後核對公開 `latest.json` 和 `publication.json` 的版本及美日交易日，再將 US scan 和 JP scan CSV 交給 Futu bot。交接只包含數據。
 
-同一香港日期即使開始得比較晚，交易日仍切在當天 08:00。因此當天 14:00 香港時間收市的日股不會被算進這一次。美股用紐約 16:00 判斷是否已收市，日股用東京 15:00。兩個日期可以不同。
-
-寫入公開檔之後，要發布網站就提交 `web/public/data` 並推上 `main`。現有的 GitHub Pages 工作流程會部署。這條命令本身不推送。`python -m jp_us_screener update --check --prices-dir /path/to/prices` 只讀指數名單和本機 CSV。
-
-行情快取放在 `data/update-cache/`，不進 git。已保存的流通股數寫在 `shares/outstanding.json`。不要把 cookie、crumb 或金鑰寫進倉庫。`scripts/fetch_jp.py` 和 `scripts/compute_jp.py` 是舊的單次日股腳本，不是這條入口。
-
-美股用美元、日股用日圓，金額以元為單位。每筆填寫實際交易日及掃描名單使用的代號。日常 `update` 會跳過已有目標日市值的股票報價，並按最終選定的交易日取值。
+截至 2026-12-05（香港時間），用同一美股交易日比較網站 ADX 與 StockCharts 的完整名單及 Russell 1000 交集。2026-12-06 起的首次日常掃描交簡短總結，之後停止這個對比。日常只回報新數據日期、網站連結、重要覆蓋問題或對比結果。

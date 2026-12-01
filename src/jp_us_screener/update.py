@@ -68,7 +68,7 @@ from jp_us_screener.marketdata import (
     transform_chart,
 )
 from jp_us_screener.models import Bar
-from jp_us_screener.pipeline import compute_snapshot
+from jp_us_screener.pipeline import PipelineError, compute_snapshot
 from jp_us_screener.publish import (
     UpdateError,
     build_publication,
@@ -82,6 +82,7 @@ from jp_us_screener.publish import (
 )
 from jp_us_screener.sessions import (
     ROUTINE_ID,
+    RUN_WEEKDAYS,
     expected_sessions,
     session_cut,
     within_start_window,
@@ -236,10 +237,13 @@ def run_update(
     cache_dir: Path,
     now: datetime,
     load: Callable[[dict[str, date], Path], LoadedMarkets] | None = None,
+    build_workbench: bool = False,
+    workbench_inputs: Path | None = None,
 ) -> int:
     try:
-        return _run_update(public_dir=public_dir, config_path=config_path, cache_dir=cache_dir, now=now, load=load)
-    except UpdateError as exc:
+        return _run_update(public_dir=public_dir, config_path=config_path, cache_dir=cache_dir, now=now,
+                           load=load, build_workbench=build_workbench, workbench_inputs=workbench_inputs)
+    except (UpdateError, PipelineError) as exc:
         print(f"failed: {exc}", file=sys.stderr)
         return 1
     except Exception as exc:  # noqa: BLE001 — a crashed update must not replace the public snapshot
@@ -255,9 +259,14 @@ def _run_update(
     cache_dir: Path,
     now: datetime,
     load: Callable[[dict[str, date], Path], LoadedMarkets] | None,
+    build_workbench: bool = False,
+    workbench_inputs: Path | None = None,
 ) -> int:
     cut = session_cut(now)
     expected = expected_sessions(cut)
+    if build_workbench and cut.weekday() not in RUN_WEEKDAYS:
+        print("unchanged 香港時間星期日休息")
+        return 0
     window = "視窗內" if within_start_window(now) else "視窗外"
     print(
         f"每日更新 {ROUTINE_ID} 香港切點 {cut.isoformat()} {window} "
@@ -285,10 +294,22 @@ def _run_update(
         print(f"{market} {choice.state} {choice.detail}", flush=True)
     assembled.notes["caps"] = cap_coverage_note(assembled.rows)
     print(assembled.notes["caps"], flush=True)
-    if assembled.problems:
+    sessions = {market: assembled.choices[market].session for market in ("US", "JP")}
+    retained = set()
+    if build_workbench and published and previous.get("mode") == "real":
+        bad_markets = {problem.split(" ", 1)[0] for problem in assembled.problems}
+        for market, old_day in published.items():
+            prior = date.fromisoformat(old_day)
+            if market in bad_markets or sessions[market] is None or sessions[market] <= prior:
+                retained.add(market)
+                sessions[market] = prior
+                assembled.notes[market] = assembled.notes.get(market, "") + f" 沿用已公布交易日 {old_day}。"
+                assembled.rows[market] = []
+    if assembled.problems and len(retained) != 1:
         print("failed: " + "；".join(assembled.problems), file=sys.stderr)
         return 1
-    sessions = {market: assembled.choices[market].session for market in ("US", "JP")}
+    for problem in assembled.problems:
+        print("partial: " + problem, file=sys.stderr)
     if any(session is None for session in sessions.values()):
         print("failed: 沒有交易日", file=sys.stderr)
         return 1
@@ -318,6 +339,7 @@ def _run_update(
         mode="real",
         generated_at=cut.astimezone(timezone.utc).replace(microsecond=0).isoformat(),
         previous=baseline,
+        **({"retain_markets": frozenset(retained)} if retained else {}),
     )
     blocked = regression_problem(baseline, snapshot)
     if blocked:
@@ -336,6 +358,17 @@ def _run_update(
             if status not in {"valid", "not_valid", "incomplete"}:
                 print("failed: 公布狀態無效", file=sys.stderr)
                 return 1
+    if build_workbench:
+        from jp_us_screener.workbench import export_bundle
+
+        histories = {(m, item.symbol): item.bars for m, items in assembled.rows.items() for item in items}
+        try:
+            export_bundle(
+                public_dir, snapshot, lambda m, ticker, day: histories[(m, ticker)],
+                inputs=workbench_inputs, retained=retained, previous=baseline,
+            )
+        except (OSError, ValueError) as exc:
+            raise UpdateError(f"圖表驗證失敗：{exc}") from exc
     publish_files(public_dir, snapshot, publication)
     print(
         f"published {snapshot['snapshot_id']} US {sessions['US'].isoformat()} JP {sessions['JP'].isoformat()} "
@@ -1044,6 +1077,8 @@ def main_update(args) -> int:
             cache_dir=Path(args.cache_dir),
             now=now,
             load=load,
+            build_workbench=True,
+            workbench_inputs=getattr(args, "workbench_inputs", None),
         )
     return run_update(
         public_dir=Path(args.public_dir),

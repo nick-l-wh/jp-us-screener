@@ -17,6 +17,14 @@ export type MarketCode = "US" | "JP";
 
 const EMPTY_ROWS: StockRow[] = [];
 
+function chartLink(day: TradingDay, ticker: string, scan: string) {
+  const query = new URLSearchParams({
+    market: day.market, ticker, scan, date: day.date, snapshot: day.snapshotId ?? "",
+  });
+  const base = location.protocol === "file:" ? "https://nick-l-wh.github.io/jp-us-screener/" : import.meta.env.BASE_URL;
+  return `${base}workbench/index.html?${query}`;
+}
+
 export function ScanResults({ scanId, market, day, date }: { scanId: string; market: MarketCode; day: TradingDay | null; date: string | null }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "symbol", dir: "asc" });
@@ -65,7 +73,11 @@ export function ScanResults({ scanId, market, day, date }: { scanId: string; mar
               <tbody>
                 {filtered.map((row) => (
                   <tr key={row.symbol}>
-                    <td>{row.symbol}</td>
+                    <td>{day?.snapshotId && !day.demo ? (
+                      <a className="stock-chart-link" target="_blank" rel="noopener noreferrer"
+                        aria-label={`${row.symbol} 圖表（新分頁）`}
+                        href={chartLink(day, row.symbol, scanId)}>{row.symbol}</a>
+                    ) : row.symbol}</td>
                     <td>{row.name || "—"}</td>
                     <td>{formatVolume(parseVolume(row.local_volume))}</td>
                     <td>{row.reference_sctr ?? "—"}</td>

@@ -121,6 +121,17 @@ export function App() {
       } catch {
         loadedNotice = null;
       }
+      try {
+        const archive = await fetch(asset("data/snapshot-2026-11-27.json"));
+        if (archive.ok) {
+          const historical = snapshotDays(parseSnapshot(await archive.json()));
+          publishedDays.push(...historical
+            .filter(day => !publishedDays.some(current => current.key === day.key))
+            .map(day => ({ ...day, source: "published" as const })));
+        }
+      } catch {
+        // The current scan remains available if the chart archive cannot load.
+      }
       if (!active) return;
       setNotice(loadedNotice);
       let stored: Record<string, TradingDay> = {};

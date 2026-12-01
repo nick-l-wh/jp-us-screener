@@ -291,3 +291,9 @@ body:has(.screen-shell) {
   .strip .grow { margin-left: 0; }
   .top { align-items: start; flex-direction: column; }
 }
+.stock-chart-link {
+  color: #164bb3;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}

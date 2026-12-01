@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102442">
+  <title>個股工作台 · JP and US screen</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./workbench.mjs"></script>
+</head>
+<body>
+  <header class="topbar"><div><a href="../">JP and US screen</a><span>個股工作台</span></div><a class="back" href="../">返回掃描結果</a></header>
+  <main>
+    <div id="message" role="status">正在載入掃描快照…</div>
+    <div class="workspace" id="workspace" hidden>
+      <section class="chart-panel panel" aria-label="個股圖表">
+        <header class="instrument"><div><p id="market-label"></p><h1 id="ticker"></h1><p id="company"></p></div>
+          <div class="last"><strong id="price"></strong><span id="change"></span></div></header>
+        <p id="no-chart" class="notice" role="status" hidden></p>
+        <canvas id="close-chart" aria-label="快照最近交易日收市價走勢" role="img" hidden></canvas>
+        <div id="charts" hidden>
+          <div class="toolbar"><div class="group" aria-label="日 K 顯示範圍" id="range">
+            <button data-days="22">1M</button><button data-days="66" aria-pressed="true">3M</button><button data-days="132">6M</button><button data-days="0">全部</button></div>
+            <div class="group" aria-label="顯示指標" id="overlays"><button data-overlay="ema" aria-pressed="true">EMA</button><button data-overlay="kc" aria-pressed="true">Keltner</button></div></div>
+          <div class="legend"><span class="ema5">5 EMA</span><span class="ema10">10 EMA</span><span class="ema20">20 EMA / Keltner 中線</span><span class="kc">Keltner ±2.5 ATR(14)</span></div>
+          <div id="ohlc" class="numbers"></div>
+          <canvas id="candles" tabindex="0" aria-label="日 K 圖，可按左右鍵檢視每日開高低收"></canvas>
+          <div id="levels" class="legend"></div>
+          <h3>成交量</h3><canvas id="volume" tabindex="0" aria-label="每日成交量"></canvas>
+          <h3>ADX / ±DI <small>14</small></h3><canvas id="adx" tabindex="0" aria-label="ADX、正向與負向指標"></canvas>
+          <h3>週線 MACD <small>3 / 10 / 16 · 已收市週線</small></h3><canvas id="macd" tabindex="0" aria-label="已完成週線的 MACD 快線、慢線及柱狀圖"></canvas>
+        </div>
+      </section>
+      <aside>
+        <section class="panel card">
+          <header class="card-head"><h2>Watch List <small>候選</small></h2><span id="count"></span></header>
+          <div id="markets" class="markets"></div>
+          <div class="fields filters">
+            <label>市場<select id="market-filter"><option value="">全部市場</option><option value="US">美股</option><option value="JP">日股</option></select></label>
+            <label>掃描策略<select id="scan-filter"></select></label>
+            <label>框架<select id="frame-filter"><option value="">全部框架</option><option value="A">A · 順勢</option><option value="B">B · 反轉</option></select></label>
+            <label>計劃狀態（收市）<select id="status-filter"></select></label>
+          </div>
+          <div class="watch-columns"><span>代號 / 策略</span><span>框架</span><span>技術排名</span></div>
+          <div class="watch" id="watch"></div>
+        </section>
+        <section class="panel card">
+          <header class="card-head"><h2>Criteria <small>條件檢核</small></h2><div class="group" id="frame"><button data-frame="A">A · 順勢</button><button data-frame="B">B · 反轉</button></div></header>
+          <p class="sub" id="hits"></p>
+          <div id="checks"></div>
+        </section>
+        <section class="panel card" id="action">
+          <header class="card-head"><h2>Action <small>交易計劃</small></h2><span id="plan-source"></span></header>
+          <div id="plan-summary"></div>
+          <details id="manual"><summary>手動試算計劃</summary>
+            <form id="manual-form" class="fields">
+              <label>框架<select name="frame"><option>A</option><option>B</option></select></label>
+              <label>方向<select name="side"><option value="long">做多</option><option value="short">做淡</option></select></label>
+              <label class="wide">入場形態<select name="setup" required><option value="">選擇形態</option><optgroup label="框架 A"><option value="retracement">Retracement</option><option value="breakout">Breakout</option><option value="adx_gapper">ADX Gapper</option></optgroup><optgroup label="框架 B"><option value="wrr">WRR</option><option value="trap">Trap</option><option value="exhaustion_gap">Exhaustion Gap</option></optgroup></select></label>
+              <label>入場觸發價<input name="entry" type="number" min="0" step="any" required></label>
+              <label>止損價<input name="stop" type="number" min="0" step="any" required></label>
+              <label>目標價<input name="target" type="number" min="0" step="any" required></label>
+              <label>最低 R:R<input name="minRR" type="number" min="0" step="any" required></label>
+              <label>入場價帶下限<input name="entryLow" type="number" min="0" step="any" required></label>
+              <label>入場價帶上限<input name="entryHigh" type="number" min="0" step="any" required></label>
+              <label>首個有效交易日<input name="startDate" type="date" required></label>
+              <label>有效交易日數<input name="validSessions" type="number" min="1" step="1" required></label>
+              <label>注碼比例（%）<input name="sizePercent" type="number" min="0.01" max="100" step="any" required></label>
+              <label>每手股數<input name="lotSize" type="number" min="1" step="1" required></label>
+              <label class="wide confirm"><input type="checkbox" name="confirmed"> 已核對框架條件、形態及入場確認</label>
+              <button class="primary" type="submit">套用試算</button><button type="button" id="reset-plan">清除手動計劃</button>
+            </form>
+          </details>
+          <div class="fields" id="broker">
+            <label>券商報價 <span class="currency"></span><input id="quote" type="number" min="0" step="any" inputmode="decimal"></label>
+            <label>報價交易所日期<input id="quote-date" type="date"></label>
+            <label>總資金 <span class="currency"></span><input id="capital" type="number" min="0" step="any" inputmode="decimal"></label>
+            <label>單筆風險率（%）<input id="risk" type="number" min="0.25" max="1" step="0.01" placeholder="0.25–1"></label>
+          </div>
+          <output id="assessment" aria-live="polite"></output>
+        </section>
+      </aside>
+    </div>
+    <noscript>請啟用 JavaScript 檢視工作台。</noscript>
+  </main>
+</body>
+</html>

@@ -11,6 +11,7 @@ export type TradingDay = {
   key: string;
   market: Market;
   date: string;
+  snapshotId?: string;
   demo: boolean;
   source?: "published" | "import";
   notice?: string;
@@ -51,7 +52,7 @@ export function snapshotDays(snapshot: Snapshot): TradingDay[] {
         })),
       };
     }
-    days.push({ key: `${market}/${date}/${demo ? "demo" : "real"}`, market, date, demo, scans });
+    days.push({ key: `${market}/${date}/${demo ? "demo" : "real"}`, market, date, demo, scans, snapshotId: snapshot.snapshot_id });
   }
   return days;
 }
