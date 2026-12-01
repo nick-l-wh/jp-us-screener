@@ -119,6 +119,46 @@ def test_published_net_candles_match_the_dated_snapshot():
         assert bar["volume"] >= 0
 
 
+def test_published_latest_candles_cover_every_candidate():
+    public = Path(__file__).resolve().parents[1] / "web/public/data"
+    snapshot = json.loads((public / "latest.json").read_text(encoding="utf-8"))
+    version = snapshot["snapshot_id"]
+    assert version == "d2a715dbce80df57"
+    records = candidates(snapshot)
+    signals = json.loads((public / "workbench" / version / "signals.json").read_text(encoding="utf-8"))
+    assert signals["snapshot_id"] == version
+    assert len(records) == len(signals["signals"]) == 27
+    us_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "US").glob("*.json"))
+    jp_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "JP").glob("*.json"))
+    assert len(us_files) == 25
+    assert jp_files == ["3402.json", "9507.json"]
+    by_key = {(row["market"], row["ticker"]): row for row in signals["signals"]}
+    assert set(by_key) == set(records)
+    for (market, ticker), row in records.items():
+        signal = by_key[(market, ticker)]
+        assert signal["chart"] is True
+        assert signal["date"] == row["date"] == snapshot["markets"][market]["as_of"]
+        chart = json.loads((public / "workbench" / version / "charts" / market / f"{ticker}.json").read_text(encoding="utf-8"))
+        bars = chart["bars"]
+        assert (chart["snapshot_id"], chart["market"], chart["ticker"], chart["date"]) == (
+            version, market, ticker, row["date"],
+        )
+        assert bars[-1]["date"] == row["date"]
+        assert bars[-1]["close"] == pytest.approx(row["close"])
+        assert bars[-1]["volume"] == row["volume"]
+        assert [bar["close"] for bar in bars[-len(row["closes"]):]] == pytest.approx(row["closes"], abs=1e-6)
+        dates = [bar["date"] for bar in bars]
+        assert dates == sorted(set(dates))
+        for bar in bars:
+            assert {"date", "open", "high", "low", "close", "volume"} <= set(bar)
+            assert 0 < bar["low"] <= min(bar["open"], bar["close"])
+            assert bar["high"] >= max(bar["open"], bar["close"])
+            assert bar["volume"] >= 0
+    analysis = json.loads((public / "workbench-analysis" / f"{version}.json").read_text(encoding="utf-8"))
+    assert analysis["snapshot_id"] == version
+    assert set(analysis["stocks"]) == {f"{market}:{ticker}" for market, ticker in records}
+
+
 def test_latest_snapshot_has_a_keltner_channel_for_every_candidate():
     public = Path(__file__).resolve().parents[1] / "web/public/data"
     snapshot = json.loads((public / "snapshot-2026-11-30.json").read_text())

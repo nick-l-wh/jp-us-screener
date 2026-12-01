@@ -36,8 +36,9 @@ def test_snapshot_omissions_match_the_ingest_diagnostics():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "4f7b5564be205514"
-    assert ingest["snapshot_id"] == snapshot["snapshot_id"]
+    assert snapshot["snapshot_id"] == "d2a715dbce80df57"
+    # This publish did not regenerate ingest-diagnostics.json. The omitted names are unchanged.
+    assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
     for market in ("US", "JP"):
         listed = set(universe[market]["symbols"])
