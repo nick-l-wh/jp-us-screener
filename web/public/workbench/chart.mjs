@@ -1,6 +1,6 @@
 const color = {
   grid: '#233240', faint: '#1b2936', text: '#a3b4c6', up: '#56d9aa', down: '#f07788',
-  close: '#e0ebfc', ema50: '#e082af', entry: '#87b5fb', stop: '#fb8e99', target: '#60e0b5', ema5: '#60b4eb', ema10: '#f2c175', ema20: '#bb9afd', kc: '#6489bc',
+  close: '#e0ebfc', candleUp: '#33cb96', candleDown: '#ef536c', ema50: '#e082af', entry: '#87b5fb', stop: '#fb8e99', target: '#60e0b5', ema5: '#60b4eb', ema10: '#f2c175', ema20: '#bb9afd', kc: '#6489bc',
 };
 
 function surface(canvas) {
@@ -112,7 +112,8 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
   const values = bars.flatMap((bar) => [
     bar.high, bar.low,
     ...(showChannel ? [bar.upper, bar.lower] : []),
-    ...(showEma ? [bar.ema5, bar.ema10, bar.ema20, bar.ema50] : []),
+    ...(showEma || showChannel ? [bar.ema20] : []),
+    ...(showEma ? [bar.ema5, bar.ema10, bar.ema50] : []),
   ]);
   values.push(...levels.map((level) => level[1]));
   const min = Math.min(...values.filter(Number.isFinite));
@@ -137,10 +138,20 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
   const candleWidth = Math.max(1, Math.min(9, plot.step * 0.66));
   bars.forEach((bar, index) => {
     const x = plot.x(index);
-    const fill = bar.close >= bar.open ? color.up : color.down;
-    line(ctx, x, plot.y(bar.high), x, plot.y(bar.low), fill);
-    ctx.fillStyle = fill;
-    ctx.fillRect(x - candleWidth / 2, Math.min(plot.y(bar.open), plot.y(bar.close)), candleWidth, Math.max(1, Math.abs(plot.y(bar.open) - plot.y(bar.close))));
+    const rising = bar.close > bar.open;
+    const stroke = bar.close === bar.open ? color.close : rising ? color.candleUp : color.candleDown;
+    const top = plot.y(Math.max(bar.open, bar.close));
+    const bottom = plot.y(Math.min(bar.open, bar.close));
+    const left = x - candleWidth / 2;
+    line(ctx, x, plot.y(bar.high), x, top, stroke);
+    line(ctx, x, bottom, x, plot.y(bar.low), stroke);
+    if (rising && candleWidth > 2 && bottom - top > 2) {
+      ctx.strokeStyle = stroke;
+      ctx.strokeRect(left + 0.5, top + 0.5, candleWidth - 1, bottom - top - 1);
+    } else {
+      ctx.fillStyle = stroke;
+      ctx.fillRect(left, top, candleWidth, Math.max(1, bottom - top));
+    }
   });
 
   if (showEma || showChannel) trend(ctx, bars, plot, (bar) => bar.ema20, color.ema20);

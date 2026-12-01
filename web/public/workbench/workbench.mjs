@@ -1,5 +1,5 @@
 import { addCloseAverages, addIndicators, weeklyPoints } from './indicators.mjs?v=3';
-import { createCharts, renderCloses } from './chart.mjs?v=3';
+import { createCharts, renderCloses } from './chart.mjs?v=4';
 import { inspect } from './rules.mjs?v=3';
 import { checkDirection, checkHealthyMarket, checkWeeklyMomentum } from './criteria.mjs?v=4';
 import { frameworks } from './frameworks.mjs?v=5';
@@ -66,10 +66,12 @@ function verifyBundle(data, snapshot) {
     seen.add(key);
   }
 }
-function verifyChart(data, s, snapshot) {
-  const last = data?.bars?.at(-1);
+function verifyChart(data, s, snapshot, supplemental = false) {
+  const history = data?.bars;
+  const last = Array.isArray(history) ? history.at(-1) : null;
   if (data?.snapshot_id !== snapshot || data.market !== s.market || data.date !== s.date || data.ticker !== s.ticker
-    || !last || last.date !== s.date || Math.abs(last.close - s.close) > Math.abs(s.close) * 1e-6 || last.volume !== s.volume)
+    || !last || last.date !== s.date || Math.abs(last.close - s.close) > Math.abs(s.close) * 1e-6
+    || (!supplemental && last.volume !== s.volume))
     throw new Error('圖表版本、代號或交易日與訊號不符。');
   let prior = '';
   for (const bar of data.bars) {
@@ -77,6 +79,13 @@ function verifyChart(data, s, snapshot) {
       || bar.low <= 0 || bar.low > Math.min(bar.open,bar.close) || bar.high < Math.max(bar.open,bar.close) || bar.volume < 0)
       throw new Error('行情包含無效或重複的日 K。');
     prior = bar.date;
+  }
+  if (supplemental) {
+    const closes = s.closes;
+    const tail = Array.isArray(closes) ? history.slice(-closes.length) : [];
+    if (typeof data.source !== 'string' || !data.source.trim() || !closes?.length || tail.length !== closes.length ||
+        tail.some((bar, i) => !Number.isFinite(closes[i]) || Math.abs(bar.close - closes[i]) > 0.005))
+      throw new Error('補充日線與快照收市價序列不符。');
   }
 }
 function fromScanSnapshot(data, version) {
@@ -107,11 +116,24 @@ function fromScanSnapshot(data, version) {
   return {snapshot_id:version, markets, signals:[...records.values()]};
 }
 
-async function readBundle(root, version) {
+async function readBundle(root, version, date) {
   const response = await fetch(root + 'signals.json', {headers:{Accept:'application/json'}});
   if (response.ok) return response.json();
   const latest = await read('../data/latest.json', '掃描快照');
-  return fromScanSnapshot(latest, version);
+  if (latest.snapshot_id === version) return fromScanSnapshot(latest, version);
+  const dated = await read('../data/snapshot-' + date + '.json', '掃描快照');
+  return fromScanSnapshot(dated, version);
+}
+
+async function readChart(root, snapshot, stock) {
+  const path = stock.market + '/' + encodeURIComponent(stock.ticker) + '.json';
+  if (stock.chart) return read(root + 'charts/' + path, '此股票的價格檔');
+  const response = await fetch('../data/workbench-ohlcv/' + encodeURIComponent(snapshot) + '/' + path, {
+    headers:{Accept:'application/json'},
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('補充日線暫時無法讀取。');
+  return response.json();
 }
 
 function closeHistory(signal) {
@@ -245,7 +267,7 @@ async function loadSelection() {
       $('workspace').hidden = true;
       note('正在載入 ' + market + ' · ' + ticker + ' · ' + date + ' 的掃描快照…');
       const [data, lookup] = await Promise.all([
-        readBundle(root, snapshot),
+        readBundle(root, snapshot, date),
         read('../data/workbench-analysis/' + encodeURIComponent(snapshot) + '.json?v=6', '指標').catch(() => null),
       ]);
       if (token !== requestNumber) return;
@@ -283,15 +305,15 @@ async function loadSelection() {
           (metrics?.source ? '歷史行情來源 ' + metrics.source + '。' : '');
       }
       renderChart();
-      return;
     }
     try {
-      const data = await read(root + 'charts/' + market + '/' + encodeURIComponent(ticker) + '.json', '此股票的價格檔');
-      if (token !== requestNumber) return;
-      verifyChart(data,s,snapshot);
+      const data = await readChart(root,snapshot,s);
+      if (token !== requestNumber || !data) return;
+      verifyChart(data,s,snapshot,!s.chart);
       chart = data;
       bars = addIndicators(chart.bars,weeks);
-      $('no-chart').hidden = true;
+      $('no-chart').hidden = !chart.source;
+      if (chart.source) $('no-chart').textContent = '日線陰陽燭 · 行情及成交量來源 ' + chart.source + '。';
       $('charts').hidden = false;
       stockHeader(s);
       renderChart();

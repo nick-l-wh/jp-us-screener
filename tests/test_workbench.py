@@ -99,6 +99,26 @@ def test_published_net_channel_and_weekly_indicators_match_the_snapshot():
         assert upper - middle == pytest.approx(middle - lower, abs=2e-6)
 
 
+def test_published_net_candles_match_the_dated_snapshot():
+    public = Path(__file__).resolve().parents[1] / "web/public/data"
+    snapshot = json.loads((public / "snapshot-2026-11-30.json").read_text(encoding="utf-8"))
+    version = snapshot["snapshot_id"]
+    signal = candidates(snapshot)["US", "NET"]
+    chart = json.loads((public / "workbench-ohlcv" / version / "US/NET.json").read_text(encoding="utf-8"))
+    bars = chart["bars"]
+    assert (chart["snapshot_id"], chart["market"], chart["ticker"], chart["date"]) == (
+        version, "US", "NET", signal["date"],
+    )
+    assert bars[-1]["date"] == signal["date"]
+    assert [bar["close"] for bar in bars[-len(signal["closes"]):]] == pytest.approx(signal["closes"], abs=1e-6)
+    dates = [bar["date"] for bar in bars]
+    assert dates == sorted(set(dates))
+    for bar in bars:
+        assert 0 < bar["low"] <= min(bar["open"], bar["close"])
+        assert bar["high"] >= max(bar["open"], bar["close"])
+        assert bar["volume"] >= 0
+
+
 def test_latest_snapshot_has_a_keltner_channel_for_every_candidate():
     public = Path(__file__).resolve().parents[1] / "web/public/data"
     snapshot = json.loads((public / "snapshot-2026-11-30.json").read_text())
