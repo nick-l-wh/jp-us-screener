@@ -55,3 +55,45 @@ def test_market_dates_retry_and_failed_replacement(tmp_path):
     with pytest.raises(ValueError):
         export_bundle(tmp_path, snapshot, history)
     assert signal_file.read_bytes() == original
+
+
+def test_ti65_requires_65_closes_and_uses_seven_over_sixty_five():
+    from jp_us_screener.workbench_analysis import ti65
+
+    closes = list(range(1, 66))
+    assert ti65(closes[:-1]) is None
+    assert ti65(closes) == pytest.approx(62 / 33)
+
+
+def test_weekly_macd_uses_last_exchange_session_and_skips_incomplete_week():
+    from datetime import date, timedelta
+
+    from jp_us_screener.workbench_analysis import weekly_macd
+
+    monday = date(2026, 1, 5)
+    sessions = []
+    bars = []
+    for week in range(29):
+        for weekday in (0, 3):  # Thursday is the last scheduled session.
+            day = (monday + timedelta(weeks=week, days=weekday)).isoformat()
+            sessions.append(day)
+            if week < 28 or weekday == 0:
+                bars.append({"date": day, "close": 100 + week if weekday == 3 else 999})
+    results = weekly_macd(bars, sessions)
+    assert results[-1][0] == sessions[-3]
+    assert results[-1][1:] == pytest.approx([3.5, 3.5])
+
+
+def test_published_net_channel_and_weekly_indicators_match_the_snapshot():
+    public = Path(__file__).resolve().parents[1] / "web/public/data"
+    snapshot = json.loads((public / "snapshot-2026-11-30.json").read_text())
+    indicators = json.loads((public / "workbench-analysis" / (snapshot["snapshot_id"] + ".json")).read_text())
+    net = indicators["stocks"]["US:NET"]
+    closes = candidates(snapshot)["US", "NET"]["closes"]
+    assert net["date"] == "2026-11-30"
+    assert net["ti65"] == pytest.approx((sum(closes[-7:]) / 7) / (sum(closes[-65:]) / 65))
+    assert net["weekly"][-1][0] == "2026-11-27"
+    assert len(net["channel"]) == len(closes)
+    for middle, upper, lower in net["channel"]:
+        assert upper > middle > lower
+        assert upper - middle == pytest.approx(middle - lower, abs=2e-6)

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102442">
   <title>個股工作台 · JP and US screen</title>
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script type="module" src="./workbench.mjs?v=2"></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script type="module" src="./workbench.mjs?v=3"></script>
 </head>
 <body>
   <header class="topbar"><div><a href="../">JP and US screen</a><span>個股工作台</span></div><a class="back" href="../">返回掃描結果</a></header>
@@ -34,17 +34,6 @@
         </div>
       </section>
       <aside>
-        <section class="panel card">
-          <header class="card-head"><h2>Watch List <small>候選</small></h2><span id="count"></span></header>
-          <div id="markets" class="markets"></div>
-          <div class="fields filters">
-            <label>市場<select id="market-filter"><option value="">全部市場</option><option value="US">美股</option><option value="JP">日股</option></select></label>
-            <label>掃描策略<select id="scan-filter"></select></label>
-            <label>框架<select id="frame-filter"><option value="">全部框架</option><option value="A">A · 順勢</option><option value="B">B · 反轉</option></select></label>
-          </div>
-          <div class="watch-columns"><span>代號 / 策略</span><span>框架</span><span>技術排名</span></div>
-          <div class="watch" id="watch"></div>
-        </section>
         <section class="panel card">
           <header class="card-head"><h2>Criteria <small>條件檢核</small></h2><div class="group" id="frame"><button data-frame="A">A · 順勢</button><button data-frame="B">B · 反轉</button></div></header>
           <p class="sub" id="hits"></p>

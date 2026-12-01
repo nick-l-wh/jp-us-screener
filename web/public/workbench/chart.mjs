@@ -81,6 +81,7 @@ export function renderCloses(canvas, points, date, overlays, fmt) {
   const lines = ['close'];
   if (overlays.has('ema')) lines.push(...emaKeys);
   if (overlays.has('ema') || overlays.has('kc')) lines.push('ema20');
+  if (overlays.has('kc')) lines.push('upper', 'lower');
   const values = points.flatMap(point => lines.map(key => point[key])).filter(Number.isFinite);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -93,7 +94,7 @@ export function renderCloses(canvas, points, date, overlays, fmt) {
     line(ctx, plot.left, y, plot.right, y, color.grid);
     label(ctx, fmt(value), plot.right + 8, y);
   }
-  for (const key of lines) trend(ctx, points, plot, point => point[key], color[key]);
+  for (const key of lines) trend(ctx, points, plot, point => point[key], color[key] ?? color.kc);
   const lastIndex = points.length - 1;
   ctx.fillStyle = color.close;
   ctx.beginPath();

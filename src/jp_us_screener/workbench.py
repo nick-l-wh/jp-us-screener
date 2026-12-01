@@ -14,6 +14,7 @@ from pathlib import Path
 from jp_us_screener.config import load_config
 from jp_us_screener.localprices import bars_from_asia_csv, index_price_files, match_price_file
 from jp_us_screener.models import Bar
+from jp_us_screener.workbench_analysis import publish_analysis
 from jp_us_screener.publish import SCAN_IDS, scan_publication_status
 
 MARKETS = {"US": "XNYS", "JP": "XTKS"}
@@ -109,6 +110,7 @@ def export_bundle(public_dir, snapshot, series, *, inputs=None, scan_csv=None, r
     with tempfile.TemporaryDirectory(dir=root) as temporary:
         stage = Path(temporary) / version
         markets = {}
+        charts = {}
         for market, calendar_name in MARKETS.items():
             as_of = date.fromisoformat(snapshot["markets"][market]["as_of"])
             rows = [r for (m, _), r in records.items() if m == market]
@@ -145,16 +147,19 @@ def export_bundle(public_dir, snapshot, series, *, inputs=None, scan_csv=None, r
                 if plan_frame in ("A", "B") and plan_frame not in row["frames"]:
                     row["frames"].append(plan_frame)
                 points = [{k: getattr(b, k) for k in ("date", "open", "high", "low", "close", "volume")} for b in bars]
-                write_json(stage / "charts" / market / (ticker + ".json"), {
+                chart = {
                     "snapshot_id": version, "market": market, "ticker": ticker, "date": row["date"],
                     "bars": points, "sessions": sessions, "breadth": breadth,
-                })
+                }
+                charts[f"{market}:{ticker}"] = chart
+                write_json(stage / "charts" / market / (ticker + ".json"), chart)
         write_json(stage / "signals.json", {"snapshot_id": version, "markets": markets, "signals": list(records.values())})
         try:
             stage.rename(destination)
         except OSError:
             if not destination.is_dir() or not same_bundle(stage, destination):
                 raise ValueError("現有圖表版本內容不同，已保留原版本")
+    publish_analysis(public_dir, snapshot, records, charts)
     return destination
 
 

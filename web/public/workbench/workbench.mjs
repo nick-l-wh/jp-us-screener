@@ -1,8 +1,8 @@
-import { addCloseAverages, addIndicators } from './indicators.mjs?v=2';
-import { createCharts, renderCloses } from './chart.mjs?v=2';
-import { inspect } from './rules.mjs?v=2';
-import { checkDirection } from './criteria.mjs';
-import { frameworks } from './frameworks.mjs';
+import { addCloseAverages, addIndicators, weeklyPoints } from './indicators.mjs?v=3';
+import { createCharts, renderCloses } from './chart.mjs?v=3';
+import { inspect } from './rules.mjs?v=3';
+import { checkDirection, checkHealthyMarket, checkWeeklyMomentum } from './criteria.mjs?v=3';
+import { frameworks } from './frameworks.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 const names = {adx: 'ADX', pullback: 'Pullback', squeeze: 'Squeeze', turtle: 'Turtle Soup Plus One', weak: 'Weak ADX', young: 'Young Trend'};
@@ -23,6 +23,9 @@ let chart;
 let bars = [];
 let frame = 'A';
 let closePoints = [];
+let analysis;
+let metrics;
+let weeks = [];
 let requestNumber = 0;
 
 function node(tag, text, className) {
@@ -115,7 +118,12 @@ function closeHistory(signal) {
   const closes = signal.closes;
   return Array.isArray(closes) && closes.length >= 2 &&
     closes.every(value => Number.isFinite(value) && value > 0) && closes.at(-1) === signal.close
-    ? addCloseAverages(closes) : [];
+    ? addCloseAverages(closes).map((point, i) => {
+      const band = metrics?.channel?.length === closes.length ? metrics.channel[i] : null;
+      if (!band?.every(Number.isFinite)) return point;
+      const [middle, upper, lower] = band;
+      return {...point, ema20:middle, upper, lower};
+    }) : [];
 }
 
 function inspectRequest() {
@@ -125,44 +133,6 @@ function inspectRequest() {
   document.querySelector('.back').href = '../#/' + market.toLowerCase() + (names[scan] ? '/' + scan : '');
   if (!safeSegment(snapshot)) throw new Error(ticker + ' · ' + date + ' 尚未有對應版本的圖表資料。');
   return {market, ticker, date, snapshot, scan};
-}
-function urlFor(s) {
-  const url = new URL(location.href);
-  const scan = $('scan-filter').value || s.scans[0];
-  url.search = new URLSearchParams({market:s.market, ticker:s.ticker, date:s.date, snapshot:bundle.snapshot_id, scan}).toString();
-  return url.href;
-}
-function renderWatch() {
-  const market = $('market-filter').value, scan = $('scan-filter').value, f = $('frame-filter').value;
-  const matching = bundle.signals.filter(s => (!market || market === s.market) && (!scan || s.scans.includes(scan)) &&
-    (!f || s.frames.includes(f)));
-  $('count').textContent = matching.length + ' 隻候選';
-  const rows = matching.map(s => {
-    const a = node('a', '');
-    a.href = urlFor(s);
-    a.setAttribute('aria-current', String(s === selected));
-    const name = node('b', s.ticker + ' · ' + s.market);
-    name.append(node('small', s.scans.map(id => names[id] ?? id).join(' / ')));
-    a.append(name,node('span',s.frames.join('/') || '—'),node('span',Number.isFinite(s.rank) ? s.rank.toFixed(1) : '—'));
-    a.addEventListener('click', event => {
-      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      window.history.pushState(null, '', a.href);
-      void loadSelection();
-    });
-    return a;
-  });
-  $('watch').replaceChildren(...(rows.length ? rows : [node('p', '沒有符合篩選條件的候選。','empty')]));
-}
-function populateWatch() {
-  $('scan-filter').replaceChildren(new Option('全部策略', ''),...Object.entries(names).map(([id,n]) => new Option(n,id)));
-  $('markets').replaceChildren(...['US','JP'].map(m => {
-    const {date,status} = bundle.markets[m];
-    const label = {complete:'完整',partial:'部分掃描未完整','scan-only':'收市走勢'}[status] ?? '待核實';
-    const item = node('span','');
-    item.append(node('b',marketName(m)),document.createTextNode('  ' + date + ' · ' + label));
-    return item;
-  }));
 }
 function priceLines() {
   const plan = selected?.plan;
@@ -183,8 +153,9 @@ function renderChart() {
   pressed('overlays','overlay', key => overlays.has(key));
   for (const span of document.querySelectorAll('.legend .ema5,.legend .ema10,.legend .ema50')) span.hidden = !overlays.has('ema');
   document.querySelector('.legend .ema20').hidden = !overlays.size;
-  document.querySelector('.legend .kc').hidden = !full || !overlays.has('kc');
-  $('overlays').querySelector('[data-overlay="kc"]').textContent = full ? 'Keltner' : 'Keltner 中線';
+  const channel = full || closePoints.some(point => Number.isFinite(point.upper));
+  document.querySelector('.legend .kc').hidden = !channel || !overlays.has('kc');
+  $('overlays').querySelector('[data-overlay="kc"]').textContent = channel ? 'Keltner' : 'Keltner 中線';
   if (full) {
     $('levels').replaceChildren(...priceLines().map(([label,cls,v]) => node('span',label + ' ' + format(v),cls)));
     charts({stock:{plan:selected.plan}, bars:days ? bars.slice(-days) : bars, overlays, format});
@@ -202,20 +173,28 @@ function closeOnlyChecks() {
     label:'均值回歸參考', status:'info',
     detail:'20 EMA／Keltner 中線 ' + format(last.ema20) + '。弱勢股可先看 10 EMA ' + format(last.ema10) + '。',
   }] : [];
+  return [];
+}
+
+function trendChecks() {
+  const bar = bars.at(-1);
   const {plus_di14:plus, minus_di14:minus} = selected.indicators ?? {};
-  const checks = checkDirection({plus, minus}, selected.context?.ti65);
-  const turnover = selected.context?.dollarVolumeUsd ??
-    (selected.market === 'US' && Number.isFinite(selected.volume) ? selected.close * selected.volume : null);
-  if (Number.isFinite(turnover)) checks.push({
-    label:'每日美元成交額（USD）', detail:'實測 ' + format(turnover) + ' USD。要求 > 60,000,000 USD。',
-    status:turnover > 60_000_000 ? 'pass' : 'fail',
-  });
+  const week = weeks.at(-1);
+  const checks = [
+    checkHealthyMarket(selected.date, chart?.breadth),
+    ...checkDirection(bar ?? {plus, minus}, metrics?.ti65),
+    ...checkWeeklyMomentum(week, format(bar?.high)),
+  ];
+  if (selected.context?.newHigh === true && week?.slope < 0) {
+    const warning = checks.find(item => item.label === '死兆星新高');
+    if (warning) Object.assign(warning, {detail:'來源確認股價創新高，週線慢線向下。',status:'blocked'});
+  }
   return checks;
 }
 
 function renderCriteria() {
   pressed('frame','frame', value => value === frame);
-  const rows = bars.length ? inspect(frame,bars,selected,chart) : closeOnlyChecks();
+  const rows = frame === 'A' ? trendChecks() : bars.length ? inspect(frame,bars,selected,chart) : closeOnlyChecks();
   const openGroups = new Map([...$('checks').querySelectorAll('details')].map(item => [item.dataset.title,item.open]));
   const sections = frameworks[frame].map(group => {
     const details = node('details','','criteria-group');
@@ -261,11 +240,14 @@ async function loadSelection() {
     if (bundle?.snapshot_id !== snapshot) {
       $('workspace').hidden = true;
       note('正在載入 ' + market + ' · ' + ticker + ' · ' + date + ' 的掃描快照…');
-      const data = await readBundle(root, snapshot);
+      const [data, lookup] = await Promise.all([
+        readBundle(root, snapshot),
+        read('../data/workbench-analysis/' + encodeURIComponent(snapshot) + '.json', '指標').catch(() => null),
+      ]);
       if (token !== requestNumber) return;
       verifyBundle(data,snapshot);
       bundle = data;
-      populateWatch();
+      analysis = lookup?.snapshot_id === snapshot ? lookup.stocks : null;
     }
     const s = bundle.signals.find(item => item.market === market && item.ticker === ticker && item.date === date);
     if (!s || (scan && !s.scans.includes(scan))) throw new Error('此快照沒有相符的代號、交易日及掃描命中。');
@@ -273,6 +255,9 @@ async function loadSelection() {
     document.querySelector('.back').href = '../#/' + market.toLowerCase() + '/' + encodeURIComponent(scan || s.scans[0]);
     chart = null;
     bars = [];
+    const entry = analysis?.[market + ':' + ticker];
+    metrics = entry?.date === date ? entry : null;
+    weeks = weeklyPoints(metrics?.weekly);
     closePoints = closeHistory(s);
     frame = s.plan?.frame ?? (scan === 'turtle' ? 'B' : s.frames[0]) ?? 'A';
     note('');
@@ -281,12 +266,16 @@ async function loadSelection() {
     $('no-chart').hidden = false;
     $('no-chart').textContent = s.chart ? '正在讀取日 K…' : 'Grok Bot 尚未提供此股票對應交易日的價格 CSV。';
     stockHeader(s);
-    renderWatch();
     renderCriteria();
     $('chart-tools').hidden = true;
     $('close-chart').hidden = true;
     if (!s.chart) {
-      if (closePoints.length) $('no-chart').textContent = '最近 ' + closePoints.length + ' 個收市價。EMA 用呢段收市價計算。Keltner 上下軌及完整日 K 等候同日 OHLCV。';
+      if (closePoints.length) {
+        const hasChannel = closePoints.some(point => Number.isFinite(point.upper));
+        $('no-chart').textContent = '最近 ' + closePoints.length + ' 個收市價。' +
+          (hasChannel ? 'Keltner 上下軌按日線高低及收市價計算。' : 'Keltner 上下軌等候同日 OHLCV。') +
+          (metrics?.source ? '歷史行情來源 ' + metrics.source + '。' : '');
+      }
       renderChart();
       return;
     }
@@ -295,7 +284,7 @@ async function loadSelection() {
       if (token !== requestNumber) return;
       verifyChart(data,s,snapshot);
       chart = data;
-      bars = addIndicators(chart.bars,chart.sessions ?? []);
+      bars = addIndicators(chart.bars,weeks);
       $('no-chart').hidden = true;
       $('charts').hidden = false;
       stockHeader(s);
@@ -317,7 +306,6 @@ async function loadSelection() {
     note(error.message);
   }
 }
-for (const id of ['market-filter','scan-filter','frame-filter']) $(id).addEventListener('change',renderWatch);
 bindGroup('range','days',key => {
   if (bars.length) days = Number(key);
   else closeDays = Number(key);

@@ -36,6 +36,15 @@ export function checkMarketBreadth(history, breadth = {}) {
   return check('SMM 大市市寬', healthy ? '季度升跌與 10 日比率符合牛市區間，過熱或市況資料仍不齊全。' : '健康牛市條件未確認。檢查季度升跌檔數、10 日比率及市況。', 'missing');
 }
 
+export function checkHealthyMarket(date, breadth = {}) {
+  const day = breadth[date];
+  if (![day?.quarterUp25, day?.quarterDown25, day?.tenDayRatio].every(numeric)) {
+    return check('SMM 大市市寬', '缺少同日季度升跌 25% 檔數或 10 日 4% 升跌比率。', 'missing');
+  }
+  const pass = day.quarterUp25 > day.quarterDown25 && day.tenDayRatio >= 0.5 && day.tenDayRatio <= 2;
+  return check('SMM 大市市寬', `單季升／跌 25%：${day.quarterUp25}／${day.quarterDown25}。10 日 4% 升跌比率 ${day.tenDayRatio.toFixed(2)}。`, pass ? 'pass' : 'fail');
+}
+
 export function checkDirection(bar, ti65) {
   const diAvailable = numeric(bar?.plus) && numeric(bar?.minus);
   const diPass = diAvailable && bar.plus > 30 && bar.plus > bar.minus;
@@ -51,14 +60,14 @@ export function checkDirection(bar, ti65) {
 }
 
 export function checkWeeklyMomentum(week, high) {
-  if (!week || week.samples < 17 || !numeric(week.slope) || !numeric(week.previousHistogram)) {
-    return [check('週線 MACD（3／10／16）', '未有足夠已完成的週線。', 'missing')];
+  if (!week || !numeric(week.slope) || !numeric(week.previousHistogram)) {
+    return [check('週線 MACD（3／10／16）', '需要至少 26 根已完成週線，才能比較本週與前一週訊號。', 'missing')];
   }
   const above = week.macd > week.signal;
   const rises = week.slope > 0;
   const turns = week.previousHistogram < 0 && week.histogram > 0;
   return [
-    check('週線 MACD（3／10／16）', `快線 ${signed(week.macd)} ／ 慢線 ${signed(week.signal)}（${rises ? '向上' : week.slope < 0 ? '向下' : '持平'}）。柱值 ${signed(week.previousHistogram)} → ${signed(week.histogram)}。`, (above && rises) || turns ? 'pass' : 'fail'),
+    check('週線 MACD（3／10／16）', `${week.date ? week.date + ' · ' : ''}快線 ${signed(week.macd)} ／ 慢線 ${signed(week.signal)}（${rises ? '向上' : week.slope < 0 ? '向下' : '持平'}）。柱值 ${signed(week.previousHistogram)} → ${signed(week.histogram)}。`, (above && rises) || turns ? 'pass' : 'fail'),
     check('死兆星新高', week.slope < 0 ? `週線慢線向下。當日高位 ${high}，新高的比較期間待確認。` : '週線慢線沒有向下，當下未見此警號。', week.slope < 0 ? 'review' : 'pass'),
   ];
 }
