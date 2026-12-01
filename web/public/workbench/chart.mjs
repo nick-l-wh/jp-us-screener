@@ -1,6 +1,6 @@
 const color = {
   grid: '#233240', faint: '#1b2936', text: '#a3b4c6', up: '#56d9aa', down: '#f07788',
-  entry: '#87b5fb', stop: '#fb8e99', target: '#60e0b5', ema5: '#60b4eb', ema10: '#f2c175', ema20: '#bb9afd', kc: '#6489bc',
+  close: '#e0ebfc', ema50: '#e082af', entry: '#87b5fb', stop: '#fb8e99', target: '#60e0b5', ema5: '#60b4eb', ema10: '#f2c175', ema20: '#bb9afd', kc: '#6489bc',
 };
 
 function surface(canvas) {
@@ -74,24 +74,30 @@ function dateGrid(ctx, plot, bars, showDate) {
   }
 }
 
-export function renderCloses(canvas, closes, date, fmt) {
+const emaKeys = ['ema5', 'ema10', 'ema50'];
+
+export function renderCloses(canvas, points, date, overlays, fmt) {
   const {ctx, width, height} = surface(canvas);
-  const min = Math.min(...closes);
-  const max = Math.max(...closes);
+  const lines = ['close'];
+  if (overlays.has('ema')) lines.push(...emaKeys);
+  if (overlays.has('ema') || overlays.has('kc')) lines.push('ema20');
+  const values = points.flatMap(point => lines.map(key => point[key])).filter(Number.isFinite);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
   const pad = (max - min) * 0.085 || 1;
   const low = min - pad, high = max + pad;
-  const plot = axis({width, height, count: closes.length, low, high});
+  const plot = axis({width, height, count: points.length, low, high});
   for (let i = 0; i <= 5; i++) {
     const value = low + (high - low) * i / 5;
     const y = plot.y(value);
     line(ctx, plot.left, y, plot.right, y, color.grid);
     label(ctx, fmt(value), plot.right + 8, y);
   }
-  trend(ctx, closes, plot, value => value, color.ema5);
-  const lastIndex = closes.length - 1;
-  ctx.fillStyle = color.ema5;
+  for (const key of lines) trend(ctx, points, plot, point => point[key], color[key]);
+  const lastIndex = points.length - 1;
+  ctx.fillStyle = color.close;
   ctx.beginPath();
-  ctx.arc(plot.x(lastIndex), plot.y(closes[lastIndex]), 3, 0, 2 * Math.PI);
+  ctx.arc(plot.x(lastIndex), plot.y(points[lastIndex].close), 3, 0, 2 * Math.PI);
   ctx.fill();
   label(ctx, date, plot.right - ctx.measureText(date).width, plot.bottom + 12);
 }
@@ -105,7 +111,7 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
   const values = bars.flatMap((bar) => [
     bar.high, bar.low,
     ...(showChannel ? [bar.upper, bar.lower] : []),
-    ...(showEma ? [bar.ema5, bar.ema10, bar.ema20] : []),
+    ...(showEma ? [bar.ema5, bar.ema10, bar.ema20, bar.ema50] : []),
   ]);
   values.push(...levels.map((level) => level[1]));
   const min = Math.min(...values.filter(Number.isFinite));
@@ -138,7 +144,7 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
 
   if (showEma || showChannel) trend(ctx, bars, plot, (bar) => bar.ema20, color.ema20);
   if (showEma) {
-    for (const key of ['ema10', 'ema5']) trend(ctx, bars, plot, (bar) => bar[key], color[key]);
+    for (const key of emaKeys) trend(ctx, bars, plot, (bar) => bar[key], color[key]);
   }
 
   let previousY = 0;

@@ -60,7 +60,7 @@ function wrr(history, context, sessions) {
   const flags = context.climaxDate === climax.date || climax.date === last.date ? context : {};
   const evidence = [flags.extendedRun, flags.rangeExpansion, flags.volumeExpansion];
   const setup = !outside(climax) || evidence.includes(false) ? 'fail' : evidence.every(flag => flag === true) ? 'pass' : 'review';
-  const checks = [row('WRR · 高潮棒', climax.date + ' 收市 ' + fmt(climax.close) + '；下／上軌 ' + fmt(climax.lower) + '／' + fmt(climax.upper) + '。' + expansion + '單邊延伸 ' + yesNo(flags.extendedRun) + '、波幅擴張 ' + yesNo(flags.rangeExpansion) + '、成交擴張 ' + yesNo(flags.volumeExpansion) + '。三者缺一不可。', setup)];
+  const checks = [row('WRR · 高潮棒', climax.date + ' 收市 ' + fmt(climax.close) + '；下／上軌 ' + fmt(climax.lower) + '／' + fmt(climax.upper) + '。' + expansion + '單邊延伸 ' + yesNo(flags.extendedRun) + '、波幅擴張 ' + yesNo(flags.rangeExpansion) + '、成交擴張 ' + yesNo(flags.volumeExpansion) + '。須同時確認單邊延伸、量幅擴張及收市喺通道外。', setup)];
   if (!outside(climax)) return checks;
   const later = history.slice(i+1);
   const calendarIndex = sessions.indexOf(climax.date);
@@ -111,7 +111,7 @@ export function inspect(frame, history, signal, chart) {
   const stopPct = positive(entry) && positive(initialStop) ? Math.abs(100*(entry-initialStop)/entry) : null;
   const stopRule = row('初始止損', '入場至止損 ' + fmt(stopPct) + '%；上限為 ADR ' + fmt(c.adrPct) + '%。止損取當日低位或形態對面極值。', finite(stopPct) && positive(c.adrPct) ? (stopPct <= c.adrPct ? 'pass' : 'fail') : 'missing');
   return [...base, ...quality(history, signal), ...breakouts(history), stopRule,
-    row('減倉及離場', '入場後 3–5 日先減 1/3–1/2；快股看收市跌穿 10 EMA ' + fmt(latest.ema10) + '，慢股看 20 EMA ' + fmt(latest.ema20) + '。檢查末段最大波幅棒、3 Push Up 跌破、高位放量滯升、週線背馳及 SMM 單日升 4% 超過 1,000 檔。', 'info')];
+    row('減倉及離場', '入場後 3–5 日先減 1/3–1/2；快股看收市跌穿 10 EMA ' + fmt(latest.ema10) + '，慢股看 20 EMA ' + fmt(latest.ema20) + '。檢查末段最大波幅棒、3 Push Up 跌破、高位放量滯升、週線死兆星新高及 SMM 單日升 4% 超過 1,000 檔。', 'info')];
 }
 
 const isoDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s;

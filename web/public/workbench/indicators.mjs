@@ -15,6 +15,15 @@ function smoother(period, multiplier) {
   };
 }
 
+const ema = period => smoother(period, 2 / (period + 1));
+
+export function addCloseAverages(closes) {
+  const [ema5, ema10, ema20, ema50] = [5, 10, 20, 50].map(ema);
+  return closes.map(close => ({
+    close, ema5: ema5(close), ema10: ema10(close), ema20: ema20(close), ema50: ema50(close),
+  }));
+}
+
 function weekStart(date) {
   const d = new Date(date + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
@@ -22,7 +31,6 @@ function weekStart(date) {
 }
 
 export function addIndicators(bars, sessions = []) {
-  const ema = (period) => smoother(period, 2 / (period + 1));
   const [ema5, ema10, ema20, ema50, fast, slow, signal] = [5, 10, 20, 50, 3, 10, 16].map(ema);
   const [atr14, positive, negative, adx14] = Array.from({length: 4}, () => smoother(14, 1 / 14));
   const nextSession = new Map(sessions.map((day, index) => [day, sessions[index + 1]]));
