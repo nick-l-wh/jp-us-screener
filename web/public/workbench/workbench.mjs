@@ -1,7 +1,7 @@
 import { addCloseAverages, addIndicators, weeklyPoints } from './indicators.mjs?v=3';
 import { createCharts, renderCloses } from './chart.mjs?v=3';
 import { inspect } from './rules.mjs?v=3';
-import { checkDirection, checkHealthyMarket, checkWeeklyMomentum } from './criteria.mjs?v=3';
+import { checkDirection, checkHealthyMarket, checkWeeklyMomentum } from './criteria.mjs?v=4';
 import { frameworks } from './frameworks.mjs?v=3';
 
 const $ = id => document.getElementById(id);
@@ -207,9 +207,9 @@ function renderCriteria() {
       list.replaceChildren(...rules.map(rule => node('li',rule)));
       topic.append(node('h3',title),list);
       const measured = rows.filter(row => prefixes.some(prefix => row.label.startsWith(prefix)));
-      for (const {label,detail,status} of measured) {
+      for (const {label,detail,status,statusLabel} of measured) {
         const check = node('div','','check');
-        check.append(node('b',label),node('span',results[status] ?? status,status),node('p',detail));
+        check.append(node('b',label),node('span',statusLabel ?? results[status] ?? status,status),node('p',detail));
         topic.append(check);
       }
       if (!measured.length) topic.append(node('p',bars.length ? '待核對形態及來源數據。' : '檢核資料不足。','criteria-missing'));

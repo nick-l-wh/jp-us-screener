@@ -52,7 +52,10 @@ export function checkDirection(bar, ti65) {
   if (!numeric(ti65)) {
     checks.push(check('TI65 與動能總判定', '此檔沒有比率口徑的 TI65。待核對 0.95–1.05 無趨勢區及 > 1.05 的替代條件。', 'missing'));
   } else if (ti65 >= 0.95 && ti65 <= 1.05) {
-    checks.push(check('TI65 與動能總判定', `${ti65.toFixed(3)} 在 0.95–1.05 無趨勢區。`, 'blocked'));
+    checks.push({
+      ...check('TI65 與動能總判定', `TI65 ${ti65.toFixed(3)} 落喺 0.95–1.05 無趨勢區。即使 +DI 達標，框架 A 嘅動能條件亦不通過。`, 'blocked'),
+      statusLabel: '不通過',
+    });
   } else {
     checks.push(check('TI65 與動能總判定', `TI65 ${ti65.toFixed(3)}。順勢多頭要求 +DI 過關或 TI65 > 1.05。`, diPass || ti65 > 1.05 ? 'pass' : diAvailable ? 'fail' : 'missing'));
   }
