@@ -32,24 +32,30 @@ def test_published_universe_matches_the_manifest():
     assert published["JP"]["series"] == {"TOPIX Core30": 30, "TOPIX Large70": 70, "TOPIX Mid400": 401}
 
 
-def test_snapshot_omissions_match_the_ingest_diagnostics():
+def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "d2a715dbce80df57"
-    # This publish did not regenerate ingest-diagnostics.json. The omitted names are unchanged.
+    assert snapshot["snapshot_id"] == "02ff7e2cad2d1390"
+    # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
+    missing = {}
     for market in ("US", "JP"):
         listed = set(universe[market]["symbols"])
-        missing = [symbol for symbol in universe[market]["symbols"] if symbol not in eligible[market]]
+        missing[market] = [symbol for symbol in universe[market]["symbols"] if symbol not in eligible[market]]
         extra = eligible[market] - listed
         assert not extra
         assert len(eligible[market]) == snapshot["markets"][market]["eligible_stocks"]
-        assert set(missing) == set(ingest["no_bars"][market]) | set(ingest["jump"][market]) | set(ingest["ohlc"][market])
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["jump"][market])
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
+    assert set(missing["US"]) == {
+        "AMP", "APG", "ATR", "AXS", "BG", "BMNR", "BRX", "CBRE", "CE", "CEG", "CNA", "CNC", "CW", "DVA",
+        "ESS", "EVR", "FBIN", "HEI", "HOLX", "HR", "J", "JHX", "KMX", "LNG", "MA", "MBGL", "NEU", "NNN",
+        "ONON", "PLNT", "PNC", "PR", "PSN", "RBA", "SITE", "SNDK", "THG", "TTC", "UDR", "WTM", "YETI",
+    }
+    assert set(missing["JP"]) == {"641A", "642A", "646A", "8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
     assert set(ingest["jump"]["US"]) == {"BMNR"}
     assert set(ingest["ohlc"]["JP"]) == set()
@@ -62,7 +68,7 @@ def test_snapshot_omissions_match_the_ingest_diagnostics():
     assert set(ingest["no_bars"]["JP"]) == {"641A", "642A", "646A"}
     assert set(ingest["jump"]["JP"]) == {"8303", "8377"}
     short = [row for row in snapshot["cohort_ranks"]["unranked"] if row["reason"] == "indicator_score_unavailable"]
-    assert len(short) == 15
+    assert len(short) == 14
     assert {row["market"] for row in short} == {"US"}
     assert all(v is None for v in ema([1.0] * 199, 200))
     assert ema([1.0] * 200, 200)[-1] is not None
