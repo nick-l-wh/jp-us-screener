@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "7b84d7ea09e4d667"
+    assert snapshot["snapshot_id"] == "c734ef1966d9cfd1"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -51,10 +51,11 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(missing["US"]) == {
-        "A", "AES", "AGCO", "ALL", "BIO", "BMNR", "BYD", "CARR", "CE", "CHD", "CRL", "DDS", "DGX", "DTM",
-        "ECG", "F", "FCN", "HEI-A", "HOLX", "HXL", "IDA", "IQV", "IRM", "LAD", "LEA", "LLY", "LOAR", "MSGR",
-        "MTZ", "NEE", "NVR", "OSK", "PNR", "RBA", "RHI", "RVTY", "SARO", "TECH", "TFX", "THO", "TMO", "TOL",
-        "UHS", "VMI", "WAT", "XYZ",
+        "ADP", "AGCO", "AMTM", "ATR", "AWI", "AXS", "BC", "BEN", "BMNR", "BWXT", "CAH", "CFR",
+        "CNA", "CNM", "CNP", "CSL", "DG", "DOCS", "DVA", "EFX", "EMN", "ETR", "FE", "FTI", "GD",
+        "GEV", "GIS", "GTES", "GWW", "HOLX", "JCI", "JLL", "LII", "MHK", "NEU", "NYT", "OHI",
+        "OLN", "P", "PKG", "RBC", "SGI", "SPXC", "SSD", "TECH", "THC", "TXT", "UHAL-B", "VMC",
+        "WAT", "WCC",
     }
     assert set(missing["JP"]) == {"8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
@@ -69,7 +70,7 @@ def test_snapshot_omissions_match_the_index_lists():
     assert set(ingest["no_bars"]["JP"]) == {"641A", "642A", "646A"}
     assert set(ingest["jump"]["JP"]) == {"8303", "8377"}
     short = [row for row in snapshot["cohort_ranks"]["unranked"] if row["reason"] == "indicator_score_unavailable"]
-    assert len(short) == 16
+    assert len(short) == 17
     assert {row["market"] for row in short} == {"US", "JP"}
     assert all(v is None for v in ema([1.0] * 199, 200))
     assert ema([1.0] * 200, 200)[-1] is not None
