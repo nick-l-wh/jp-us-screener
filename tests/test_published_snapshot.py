@@ -90,7 +90,7 @@ def test_published_latest_is_the_local_price_snapshot():
     assert prior_local["snapshot_id"] == "b10aaf00a207ce76"
     assert prior_local["markets"]["US"]["as_of"] == "2026-11-25"
     assert prior_local["markets"]["JP"]["as_of"] == "2026-11-26"
-    assert latest["generated_at"] == "2026-12-04T00:00:00+00:00"
+    assert latest["generated_at"] == "2026-12-05T00:00:00+00:00"
     assert latest["semantics_version"] == "2026-11-26.index.1.jp-yen"
     assert latest["mode"] == "real"
     assert latest["demo_disclaimer"] is None

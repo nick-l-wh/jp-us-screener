@@ -132,8 +132,8 @@ def test_published_latest_candles_cover_every_candidate():
     jp_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "JP").glob("*.json"))
     assert len(us_files) == 49
     assert jp_files == [
-        "2331.json", "3288.json", "3291.json", "3402.json", "3769.json", "4912.json", "6501.json",
-        "6532.json", "6952.json", "7261.json", "7747.json", "8020.json", "8050.json", "9107.json",
+        "2331.json", "3289.json", "3402.json", "3697.json", "3769.json", "4307.json", "4704.json",
+        "4755.json", "4912.json", "6532.json", "8020.json", "8267.json", "8593.json", "9831.json",
     ]
     by_key = {(row["market"], row["ticker"]): row for row in signals["signals"]}
     assert set(by_key) == set(records)
