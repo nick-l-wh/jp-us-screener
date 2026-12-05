@@ -48,9 +48,9 @@ def test_nov20_file_remains_beside_the_validated_local_snapshot():
     assert dated["snapshot_id"] == "333c3e1d581cb716"
     assert dated["semantics_version"] == "2026-11-22.provisional.2.jp-yen"
     assert dated["markets"]["US"]["as_of"] == dated["markets"]["JP"]["as_of"] == "2026-11-20"
-    assert latest["snapshot_id"] == "56d0134eed7e9f10"
+    assert latest["snapshot_id"] == "802949616217f441"
     assert latest["semantics_version"] == "2026-11-26.index.1.jp-yen"
-    assert latest["markets"]["US"]["as_of"] == "2026-12-03"
+    assert latest["markets"]["US"]["as_of"] == "2026-12-04"
     assert latest["markets"]["JP"]["as_of"] == "2026-12-04"
 
 
