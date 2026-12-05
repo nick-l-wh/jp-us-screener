@@ -50,9 +50,9 @@ def test_published_nov20_snapshot_matches_the_computed_result():
 
 def test_published_latest_is_the_local_price_snapshot():
     latest = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
-    dated = json.loads((DATA / "snapshot-2026-12-03.json").read_text(encoding="utf-8"))
-    prior_session = json.loads((DATA / "snapshot-2026-12-02.json").read_text(encoding="utf-8"))
-    earlier_session = json.loads((DATA / "snapshot-2026-12-01.json").read_text(encoding="utf-8"))
+    dated = json.loads((DATA / "snapshot-us-2026-12-03-jp-2026-12-04.json").read_text(encoding="utf-8"))
+    prior_session = json.loads((DATA / "snapshot-2026-12-03.json").read_text(encoding="utf-8"))
+    earlier_session = json.loads((DATA / "snapshot-2026-12-02.json").read_text(encoding="utf-8"))
     prior_published = json.loads((DATA / "snapshot-us-2026-11-30-jp-2026-12-01.json").read_text(encoding="utf-8"))
     retained = json.loads((DATA / "snapshot-2026-11-30.json").read_text(encoding="utf-8"))
     previous = json.loads((DATA / "snapshot-2026-11-27.json").read_text(encoding="utf-8"))
@@ -61,14 +61,14 @@ def test_published_latest_is_the_local_price_snapshot():
     notice = json.loads((DATA / "publication.json").read_text(encoding="utf-8"))
     prior = json.loads((DATA / "snapshot-2026-11-20.json").read_text(encoding="utf-8"))
     assert latest == dated
-    assert latest["snapshot_id"] == "c734ef1966d9cfd1"
-    assert latest["diff"]["baseline_id"] == "7b84d7ea09e4d667"
-    assert prior_session["snapshot_id"] == "7b84d7ea09e4d667"
-    assert prior_session["markets"]["US"]["as_of"] == "2026-12-02"
-    assert prior_session["markets"]["JP"]["as_of"] == "2026-12-02"
-    assert earlier_session["snapshot_id"] == "02ff7e2cad2d1390"
-    assert earlier_session["markets"]["US"]["as_of"] == "2026-12-01"
-    assert earlier_session["markets"]["JP"]["as_of"] == "2026-12-01"
+    assert latest["snapshot_id"] == "56d0134eed7e9f10"
+    assert latest["diff"]["baseline_id"] == "c734ef1966d9cfd1"
+    assert prior_session["snapshot_id"] == "c734ef1966d9cfd1"
+    assert prior_session["markets"]["US"]["as_of"] == "2026-12-03"
+    assert prior_session["markets"]["JP"]["as_of"] == "2026-12-03"
+    assert earlier_session["snapshot_id"] == "7b84d7ea09e4d667"
+    assert earlier_session["markets"]["US"]["as_of"] == "2026-12-02"
+    assert earlier_session["markets"]["JP"]["as_of"] == "2026-12-02"
     assert latest["snapshot_id"] != prior_session["snapshot_id"]
     assert latest["snapshot_id"] != prior_published["snapshot_id"]
     assert latest["snapshot_id"] != prior["snapshot_id"]
