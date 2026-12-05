@@ -123,14 +123,24 @@ def test_published_latest_candles_cover_every_candidate():
     public = Path(__file__).resolve().parents[1] / "web/public/data"
     snapshot = json.loads((public / "latest.json").read_text(encoding="utf-8"))
     version = snapshot["snapshot_id"]
-    assert version == "56d0134eed7e9f10"
+    assert version == "802949616217f441"
     records = candidates(snapshot)
     signals = json.loads((public / "workbench" / version / "signals.json").read_text(encoding="utf-8"))
     assert signals["snapshot_id"] == version
-    assert len(records) == len(signals["signals"]) == 63
+    assert len(records) == len(signals["signals"]) == 65
     us_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "US").glob("*.json"))
     jp_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "JP").glob("*.json"))
-    assert len(us_files) == 49
+    assert len(us_files) == 51
+    assert us_files == [
+        "ACM.json", "AMTM.json", "ANET.json", "ARMK.json", "ATI.json", "BAH.json", "BBIO.json",
+        "BIIB.json", "BILL.json", "CACI.json", "CNM.json", "COF.json", "COIN.json", "CRWD.json",
+        "DOCU.json", "DXCM.json", "ENTG.json", "FE.json", "FFIV.json", "FTNT.json", "GLXY.json",
+        "GTLB.json", "IBM.json", "INSM.json", "KEY.json", "LSCC.json", "M.json", "MWH.json",
+        "NET.json", "OKTA.json", "ORCL.json", "PANW.json", "PATH.json", "PLNT.json", "RAL.json",
+        "RBLX.json", "RBRK.json", "ROIV.json", "ROL.json", "ROST.json", "S.json", "SAIC.json",
+        "SAIL.json", "SMMT.json", "SN.json", "SOLS.json", "UI.json", "UWMC.json", "VKTX.json",
+        "WHR.json", "ZS.json",
+    ]
     assert jp_files == [
         "2331.json", "3289.json", "3402.json", "3697.json", "3769.json", "4307.json", "4704.json",
         "4755.json", "4912.json", "6532.json", "8020.json", "8267.json", "8593.json", "9831.json",

@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "56d0134eed7e9f10"
+    assert snapshot["snapshot_id"] == "802949616217f441"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -50,13 +50,7 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["jump"][market])
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
-    assert set(missing["US"]) == {
-        "ADP", "AGCO", "AMTM", "ATR", "AWI", "AXS", "BC", "BEN", "BMNR", "BWXT", "CAH", "CFR",
-        "CNA", "CNM", "CNP", "CSL", "DG", "DOCS", "DVA", "EFX", "EMN", "ETR", "FE", "FTI", "GD",
-        "GEV", "GIS", "GTES", "GWW", "HOLX", "JCI", "JLL", "LII", "MHK", "NEU", "NYT", "OHI",
-        "OLN", "P", "PKG", "RBC", "SGI", "SPXC", "SSD", "TECH", "THC", "TXT", "UHAL-B", "VMC",
-        "WAT", "WCC",
-    }
+    assert set(missing["US"]) == {"BMNR", "HOLX", "TECH"}
     assert set(missing["JP"]) == {"8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
     assert set(ingest["jump"]["US"]) == {"BMNR"}
