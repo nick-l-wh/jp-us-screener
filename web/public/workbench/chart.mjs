@@ -1,6 +1,6 @@
 const color = {
-  grid: '#233240', faint: '#1b2936', text: '#a3b4c6', up: '#56d9aa', down: '#f07788',
-  close: '#e0ebfc', candleUp: '#33cb96', candleDown: '#ef536c', ema50: '#e082af', entry: '#87b5fb', stop: '#fb8e99', target: '#60e0b5', ema5: '#60b4eb', ema10: '#f2c175', ema20: '#bb9afd', kc: '#6489bc',
+  grid: '#e2e1ed', faint: '#f0eff8', text: '#434655', up: '#0f766e', down: '#ba1a1a',
+  close: '#294062', candleUp: '#0f766e', candleDown: '#ba1a1a', ema50: '#0f766e', entry: '#1756b2', stop: '#ba1a1a', target: '#0f766e', ema5: '#0037b0', ema10: '#aa3602', ema20: '#4d5b94', kc: '#768bd0',
 };
 
 function surface(canvas) {
@@ -170,15 +170,15 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
     ctx.beginPath();
     ctx.roundRect(plot.right + 3, labelY - 8, width, 16, 3);
     ctx.fill();
-    label(ctx, text, plot.right + 8, labelY, '#101923');
+    label(ctx, text, plot.right + 8, labelY, '#ffffff');
     if (name === 'Target' && plot.step > 4) label(ctx, name, plot.left + 3, y - 10, stroke);
     previousY = labelY;
   }
   if (selectedIndex !== null) {
     const x = plot.x(selectedIndex);
-    line(ctx, x, plot.top, x, plot.bottom, '#9aacc0', [3, 4]);
+    line(ctx, x, plot.top, x, plot.bottom, '#747686', [3, 4]);
     const y = plot.y(bars[selectedIndex].close);
-    line(ctx, plot.left, y, plot.right, y, '#8199b0', [3, 4]);
+    line(ctx, plot.left, y, plot.right, y, '#747686', [3, 4]);
   }
   return plot;
 }
@@ -214,7 +214,7 @@ function renderPane(canvas, bars, mode, selectedIndex) {
       const value = isVolume ? item.volume : item.week?.histogram;
       if (!Number.isFinite(value)) return;
       const up = isVolume ? item.close >= item.open : value >= 0;
-      ctx.fillStyle = up ? 'rgba(86,217,170,.56)' : 'rgba(240,119,136,.58)';
+      ctx.fillStyle = up ? 'rgba(15,118,110,.53)' : 'rgba(186,26,26,.48)';
       const y = plot.y(value);
       ctx.fillRect(plot.x(index) - barWidth / 2, Math.min(y, zero), barWidth, Math.max(1, Math.abs(y - zero)));
     });
@@ -226,7 +226,7 @@ function renderPane(canvas, bars, mode, selectedIndex) {
       label(ctx, `慢線 ${bar.week.signal.toFixed(2)}`, 135, 13, color.ema10);
     }
   }
-  if (selectedIndex !== null) line(ctx, plot.x(selectedIndex), plot.top, plot.x(selectedIndex), plot.bottom, '#9aacc0', [3, 4]);
+  if (selectedIndex !== null) line(ctx, plot.x(selectedIndex), plot.top, plot.x(selectedIndex), plot.bottom, '#747686', [3, 4]);
 }
 
 export function createCharts(price, panes, info) {
