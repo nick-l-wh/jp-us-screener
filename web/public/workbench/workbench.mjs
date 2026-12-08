@@ -1,5 +1,5 @@
 import { addCloseAverages, addIndicators, weeklyPoints } from './indicators.mjs?v=3';
-import { createCharts, renderCloses } from './chart.mjs?v=4';
+import { createCharts, renderCloses } from './chart.mjs?v=5';
 import { inspect } from './rules.mjs?v=3';
 import { checkDirection, checkHealthyMarket, checkWeeklyMomentum } from './criteria.mjs?v=4';
 import { frameworks } from './frameworks.mjs?v=5';
