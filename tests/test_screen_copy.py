@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "c7250321e1ee1f10"
+    assert snapshot["snapshot_id"] == "8dd6a180c65dfad9"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -51,15 +51,13 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(missing["US"]) == {
-        "ADC", "AES", "AGCO", "AIT", "AN", "APD", "APG", "APH", "APTV", "BMNR",
-        "CLH", "CNH", "CR", "CRS", "CUBE", "D", "DAL", "DDS", "DHI", "DRI",
-        "EG", "EHC", "EQH", "ETR", "EW", "FHN", "GL", "GNRC", "H", "HEI-A",
-        "HOLX", "IDA", "JHX", "LEN-B", "LMT", "LOAR", "LPX", "LUV", "MAS", "MOD",
-        "MSA", "MSM", "MTB", "NSC", "OGE", "PAG", "PNW", "RBA", "RPM", "RYN",
-        "SCHW", "SNDR", "SPG", "STE", "TECH", "TOL", "TXT", "UHAL", "ULS", "VNT",
-        "VOYA", "XPO",
+        "AES", "ALSN", "BEN", "BMNR", "BWA", "CARR", "CUZ", "DAL", "ECG", "EME",
+        "EQH", "ES", "ETR", "EXR", "FHN", "FLS", "FND", "GL", "GLW", "GPK",
+        "HOLX", "IEX", "JMKE", "LPX", "MHK", "MTB", "MTD", "NIQ", "OGE", "PH",
+        "Q", "RMD", "RNG", "RVTY", "SEB", "SPG", "SPOT", "SWK", "TECH", "THC",
+        "TTC", "TWLO", "ULS", "VNO", "VNT", "VOYA", "W", "WTM",
     }
-    assert set(missing["JP"]) == {"8303", "8377"}
+    assert set(missing["JP"]) == {"6472", "8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
     assert set(ingest["jump"]["US"]) == {"BMNR"}
     assert set(ingest["ohlc"]["JP"]) == set()
@@ -72,7 +70,7 @@ def test_snapshot_omissions_match_the_index_lists():
     assert set(ingest["no_bars"]["JP"]) == {"641A", "642A", "646A"}
     assert set(ingest["jump"]["JP"]) == {"8303", "8377"}
     short = [row for row in snapshot["cohort_ranks"]["unranked"] if row["reason"] == "indicator_score_unavailable"]
-    assert len(short) == 18
+    assert len(short) == 17
     assert {row["market"] for row in short} == {"US", "JP"}
     assert all(v is None for v in ema([1.0] * 199, 200))
     assert ema([1.0] * 200, 200)[-1] is not None
