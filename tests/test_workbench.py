@@ -123,26 +123,24 @@ def test_published_latest_candles_cover_every_candidate():
     public = Path(__file__).resolve().parents[1] / "web/public/data"
     snapshot = json.loads((public / "latest.json").read_text(encoding="utf-8"))
     version = snapshot["snapshot_id"]
-    assert version == "8dd6a180c65dfad9"
+    assert version == "950d377d303db156"
     records = candidates(snapshot)
     signals = json.loads((public / "workbench" / version / "signals.json").read_text(encoding="utf-8"))
     assert signals["snapshot_id"] == version
-    assert len(records) == len(signals["signals"]) == 54
+    assert len(records) == len(signals["signals"]) == 40
     us_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "US").glob("*.json"))
     jp_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "JP").glob("*.json"))
-    assert len(us_files) == 43
+    assert len(us_files) == 31
     assert us_files == [
-        "ACM.json", "ADM.json", "AGCO.json", "AKAM.json", "ARE.json", "AVTR.json", "BAH.json",
-        "BIRK.json", "CACI.json", "CAG.json", "CBC.json", "CHTR.json", "CNC.json", "CNM.json",
-        "CRDO.json", "DOCU.json", "FE.json", "FFIV.json", "FOX.json", "FOXA.json", "FTNT.json",
-        "GTLB.json", "INSM.json", "JKHY.json", "LEN.json", "LSCC.json", "LULU.json", "LYFT.json",
-        "MOD.json", "NET.json", "OTIS.json", "PANW.json", "PVH.json", "RBLX.json", "RGEN.json",
-        "S.json", "SMMT.json", "SYK.json", "TFC.json", "THO.json", "TOL.json", "UWMC.json",
-        "ZS.json",
+        "ACM.json", "ADBE.json", "AKAM.json", "BAH.json", "BFAM.json", "BIRK.json", "BURL.json",
+        "CBSH.json", "CHTR.json", "CHWY.json", "CINF.json", "CSCO.json", "FFIV.json", "FRHC.json",
+        "FTNT.json", "GIS.json", "INSM.json", "LSCC.json", "LULU.json", "MOD.json", "OC.json",
+        "PANW.json", "PLNT.json", "PVH.json", "RBLX.json", "S.json", "SMMT.json", "UWMC.json",
+        "VKTX.json", "WST.json", "ZS.json",
     ]
     assert jp_files == [
-        "2331.json", "3288.json", "3591.json", "3626.json", "3774.json", "4307.json",
-        "4704.json", "4927.json", "7912.json", "8136.json", "8267.json",
+        "1928.json", "3288.json", "3626.json", "4307.json", "4704.json", "4927.json",
+        "6532.json", "6701.json", "8304.json",
     ]
     by_key = {(row["market"], row["ticker"]): row for row in signals["signals"]}
     assert set(by_key) == set(records)
