@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "a111ba4b087caab4"
+    assert snapshot["snapshot_id"] == "57255b361801122c"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -51,11 +51,11 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(missing["US"]) == {
-        "ACN", "AES", "AGNC", "AMT", "AOS", "AWI", "BF-A", "BMNR", "BR", "CACI", "CHH", "DDS",
-        "DE", "DGX", "DHR", "DTM", "EFX", "EPAM", "EVR", "FCN", "FDS", "FICO", "G", "GWRE",
-        "GWW", "H", "HD", "HEI-A", "HOLX", "HPE", "JBL", "KMX", "KVYO", "LDOS", "MBGL", "MSGR",
-        "MSGK", "OGN", "PCOR", "PSN", "PVH", "QSR", "RBC", "RPM", "SLGN", "SN", "SNDR", "STE",
-        "TECH", "TFX", "TNL", "UHAL-B", "USB", "VST", "YUM",
+        "ACN", "AES", "AON", "AS", "BEPC", "BFAM", "BILL", "BMNR",
+        "BURL", "CAVA", "CPAY", "DE", "ETR", "ETSY", "FAF", "GME",
+        "HAL", "HOLX", "KNX", "NI", "OGN", "PEN", "RGA", "SCI",
+        "TECH", "THG", "TJX", "TNL", "TRU", "UHS", "WEX", "WSM",
+        "WU",
     }
     assert set(missing["JP"]) == {"8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
@@ -70,7 +70,7 @@ def test_snapshot_omissions_match_the_index_lists():
     assert set(ingest["no_bars"]["JP"]) == {"641A", "642A", "646A"}
     assert set(ingest["jump"]["JP"]) == {"8303", "8377"}
     short = [row for row in snapshot["cohort_ranks"]["unranked"] if row["reason"] == "indicator_score_unavailable"]
-    assert len(short) == 15
+    assert len(short) == 17
     assert {row["market"] for row in short} == {"US", "JP"}
     assert all(v is None for v in ema([1.0] * 199, 200))
     assert ema([1.0] * 200, 200)[-1] is not None
