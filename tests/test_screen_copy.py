@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "57255b361801122c"
+    assert snapshot["snapshot_id"] == "9f0e3a709ba82f13"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -51,13 +51,15 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(missing["US"]) == {
-        "ACN", "AES", "AON", "AS", "BEPC", "BFAM", "BILL", "BMNR",
-        "BURL", "CAVA", "CPAY", "DE", "ETR", "ETSY", "FAF", "GME",
-        "HAL", "HOLX", "KNX", "NI", "OGN", "PEN", "RGA", "SCI",
-        "TECH", "THG", "TJX", "TNL", "TRU", "UHS", "WEX", "WSM",
-        "WU",
+        "ACN", "AES", "AIG", "AMG", "AMH", "APD", "ATO", "AVY", "BF-A", "BMNR",
+        "COF", "CPT", "DD", "DRI", "DTE", "EGP", "EHC", "EME", "ETSY", "FDS",
+        "FR", "GD", "GL", "GXO", "HIG", "HOLX", "HPQ", "HXL", "IFF", "IONQ",
+        "IRDM", "IT", "JAN", "LEA", "M", "MBGL", "MSGR", "MTB", "MTD", "NOC",
+        "OGN", "PINS", "POST", "RL", "ROL", "RSG", "SCI", "SGI", "SLGN", "SNDR",
+        "SPGI", "SSB", "SYF", "SYY", "TDY", "TECH", "TFX", "UDR", "UHS", "VVV",
+        "WHR",
     }
-    assert set(missing["JP"]) == {"8303", "8377"}
+    assert set(missing["JP"]) == {"5714", "8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
     assert set(ingest["jump"]["US"]) == {"BMNR"}
     assert set(ingest["ohlc"]["JP"]) == set()
@@ -70,7 +72,7 @@ def test_snapshot_omissions_match_the_index_lists():
     assert set(ingest["no_bars"]["JP"]) == {"641A", "642A", "646A"}
     assert set(ingest["jump"]["JP"]) == {"8303", "8377"}
     short = [row for row in snapshot["cohort_ranks"]["unranked"] if row["reason"] == "indicator_score_unavailable"]
-    assert len(short) == 17
+    assert len(short) == 14
     assert {row["market"] for row in short} == {"US", "JP"}
     assert all(v is None for v in ema([1.0] * 199, 200))
     assert ema([1.0] * 200, 200)[-1] is not None
