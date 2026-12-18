@@ -48,10 +48,10 @@ def test_nov20_file_remains_beside_the_validated_local_snapshot():
     assert dated["snapshot_id"] == "333c3e1d581cb716"
     assert dated["semantics_version"] == "2026-11-22.provisional.2.jp-yen"
     assert dated["markets"]["US"]["as_of"] == dated["markets"]["JP"]["as_of"] == "2026-11-20"
-    assert latest["snapshot_id"] == "57255b361801122c"
+    assert latest["snapshot_id"] == "9f0e3a709ba82f13"
     assert latest["semantics_version"] == "2026-11-26.index.1.jp-yen"
-    assert latest["markets"]["US"]["as_of"] == "2026-12-16"
-    assert latest["markets"]["JP"]["as_of"] == "2026-12-16"
+    assert latest["markets"]["US"]["as_of"] == "2026-12-17"
+    assert latest["markets"]["JP"]["as_of"] == "2026-12-17"
 
 
 def test_local_csv_maps_tickers_and_does_not_fill_holes(tmp_path: Path):
