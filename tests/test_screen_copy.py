@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "ad1c547f2d3987ff"
+    assert snapshot["snapshot_id"] == "2f2e211a310234d0"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -51,9 +51,10 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(missing["US"]) == {
-        "AES", "ARW", "AVTR", "BA", "BF-A", "BMNR", "CHE", "CHH", "CMG", "CNH",
-        "COHR", "DDS", "DT", "DTM", "EL", "FOUR", "GMED", "HOLX", "HXL", "IRDM",
-        "LAD", "LEN-B", "MKTX", "NYT", "OGN", "RDDT", "SCI", "TECH",
+        "AES", "AFG", "ALLE", "AMG", "AN", "AU", "BAM", "BF-A", "BMNR", "BYD",
+        "CE", "CHE", "CRH", "DDS", "DVA", "EG", "FNF", "HOLX", "IRDM", "JLL",
+        "KBR", "KIM", "LEN-B", "MKTX", "MSGR", "NRG", "OGN", "PKG", "PNC", "POST",
+        "PRI", "PWR", "TECH", "TWLO", "VEEV", "VIRT", "VMI", "WAL",
     }
     assert set(missing["JP"]) == {"8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
@@ -68,7 +69,7 @@ def test_snapshot_omissions_match_the_index_lists():
     assert set(ingest["no_bars"]["JP"]) == {"641A", "642A", "646A"}
     assert set(ingest["jump"]["JP"]) == {"8303", "8377"}
     short = [row for row in snapshot["cohort_ranks"]["unranked"] if row["reason"] == "indicator_score_unavailable"]
-    assert len(short) == 17
+    assert len(short) == 16
     assert {row["market"] for row in short} == {"US", "JP"}
     assert all(v is None for v in ema([1.0] * 199, 200))
     assert ema([1.0] * 200, 200)[-1] is not None
