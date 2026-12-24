@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "2f2e211a310234d0"
+    assert snapshot["snapshot_id"] == "b46f04e150c70156"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -51,10 +51,14 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(missing["US"]) == {
-        "AES", "AFG", "ALLE", "AMG", "AN", "AU", "BAM", "BF-A", "BMNR", "BYD",
-        "CE", "CHE", "CRH", "DDS", "DVA", "EG", "FNF", "HOLX", "IRDM", "JLL",
-        "KBR", "KIM", "LEN-B", "MKTX", "MSGR", "NRG", "OGN", "PKG", "PNC", "POST",
-        "PRI", "PWR", "TECH", "TWLO", "VEEV", "VIRT", "VMI", "WAL",
+        "AES", "AFG", "AGO", "AIT", "ALLE", "AM", "AMG", "AMH", "AN", "ARW",
+        "AU", "AWI", "AZO", "BAM", "BF-A", "BILL", "BLDR", "BMNR", "BYD", "CE",
+        "CHE", "COLD", "CRH", "DDS", "DOC", "DT", "DVA", "EG", "EOG", "ETSY",
+        "FNF", "FTI", "GPC", "HOLX", "HUBB", "IQV", "IRDM", "IVZ", "JLL", "KBR",
+        "KIM", "KNSL", "KVYO", "LEN-B", "LH", "LMT", "LOW", "LW", "LYV", "MCO",
+        "MKTX", "MLM", "MOD", "MSGK", "MSGR", "MSM", "NRG", "OGN", "PCOR", "PEN",
+        "PKG", "PNC", "POST", "PRI", "PSX", "PWR", "RAL", "REXR", "SOLV", "SSD",
+        "SYY", "TECH", "TPL", "TRGP", "TWLO", "VEEV", "VIRT", "VMI", "WAL", "ZBH",
     }
     assert set(missing["JP"]) == {"8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
