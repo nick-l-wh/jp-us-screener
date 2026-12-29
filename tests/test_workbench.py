@@ -123,27 +123,27 @@ def test_published_latest_candles_cover_every_candidate():
     public = Path(__file__).resolve().parents[1] / "web/public/data"
     snapshot = json.loads((public / "latest.json").read_text(encoding="utf-8"))
     version = snapshot["snapshot_id"]
-    assert version == "7d36135b10442e5d"
+    assert version == "a0ffc62e2b52c23f"
     records = candidates(snapshot)
     signals = json.loads((public / "workbench" / version / "signals.json").read_text(encoding="utf-8"))
     assert signals["snapshot_id"] == version
     assert len(records) == len(signals["signals"]) == 50
     us_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "US").glob("*.json"))
     jp_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "JP").glob("*.json"))
-    assert len(us_files) == 42
+    assert len(us_files) == 41
     assert us_files == [
-        "ABNB.json", "ANET.json", "APP.json", "ATI.json", "AVGO.json", "BAH.json",
-        "BXP.json", "CART.json", "CHTR.json", "CHWY.json", "CLF.json", "CSCO.json",
-        "DLB.json", "DOCS.json", "FFIV.json", "FTNT.json", "HPE.json", "LBTYK.json",
-        "LSCC.json", "META.json", "MOD.json", "NET.json", "NTAP.json", "NYT.json",
-        "P.json", "PANW.json", "PLTR.json", "POST.json", "RAL.json", "RBLX.json",
-        "RBRK.json", "S.json", "SAIL.json", "SMMT.json", "TEM.json", "TFX.json",
-        "TLN.json", "UI.json", "V.json", "VSNT.json", "Z.json", "ZS.json",
+        "ACM.json", "ANET.json", "APP.json", "ATI.json", "AVGO.json", "AXSM.json",
+        "BAH.json", "BROS.json", "CART.json", "CHTR.json", "CHWY.json", "COKE.json",
+        "CSCO.json", "DKS.json", "EL.json", "FFIV.json", "FTNT.json", "LSCC.json",
+        "MOD.json", "NET.json", "NYT.json", "P.json", "PANW.json", "PLTR.json",
+        "PRMB.json", "RAL.json", "RBLX.json", "RBRK.json", "S.json", "SMMT.json",
+        "STZ.json", "TFX.json", "TLN.json", "UI.json", "UTHR.json", "V.json",
+        "VSNT.json", "WSM.json", "Z.json", "ZG.json", "ZS.json",
     ]
-    assert len(jp_files) == 8
+    assert len(jp_files) == 9
     assert jp_files == [
-        "2181.json", "2269.json", "3132.json", "3563.json", "4901.json", "4967.json",
-        "6324.json", "6701.json",
+        "2269.json", "2871.json", "3086.json", "3092.json", "4967.json", "6098.json",
+        "6701.json", "8050.json", "9843.json",
     ]
     by_key = {(row["market"], row["ticker"]): row for row in signals["signals"]}
     assert set(by_key) == set(records)
