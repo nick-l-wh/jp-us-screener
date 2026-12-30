@@ -36,7 +36,7 @@ def test_snapshot_omissions_match_the_index_lists():
     snapshot = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
     universe = json.loads((DATA / "universe.json").read_text(encoding="utf-8"))
     ingest = json.loads((DATA / "ingest-diagnostics.json").read_text(encoding="utf-8"))
-    assert snapshot["snapshot_id"] == "a0ffc62e2b52c23f"
+    assert snapshot["snapshot_id"] == "2927039e38a981c2"
     # This publish did not regenerate ingest-diagnostics.json. It still describes 4f7b5564be205514.
     assert ingest["snapshot_id"] == "4f7b5564be205514"
     eligible = _eligible(snapshot)
@@ -51,11 +51,12 @@ def test_snapshot_omissions_match_the_index_lists():
         assert set(ingest["no_bars"][market]).isdisjoint(ingest["ohlc"][market])
         assert set(ingest["jump"][market]).isdisjoint(ingest["ohlc"][market])
     assert set(missing["US"]) == {
-        "AES", "BEPC", "BMNR", "BRK-B", "BRX", "C", "CACI", "ESAB", "EXP", "FERG",
-        "FLS", "FND", "GFL", "GGG", "GNRC", "H", "HALO", "HOLX", "IFF", "INSM",
-        "IRDM", "KNSL", "LDOS", "LH", "MAS", "MCO", "MHK", "MKTX", "MSGK", "MTZ",
-        "NKE", "OGN", "PFGC", "POST", "PVH", "RL", "RYN", "SPG", "TECH", "THG",
-        "THO", "TKR", "TNL", "VMC", "WH", "XPO", "YETI",
+        "ACI", "AES", "AGO", "AM", "AMH", "ATR", "BEPC", "BILL", "BJ", "BMNR",
+        "CNH", "CPT", "CRS", "DAR", "DE", "EPR", "ESS", "EVR", "FDS", "FICO",
+        "FNF", "FR", "HOLX", "IDA", "IFF", "IR", "IRDM", "KR", "MAA", "MKTX",
+        "MLI", "MOH", "MRK", "MSI", "NEU", "NYT", "OGN", "OHI", "OVV", "PB",
+        "PLNT", "REXR", "RMD", "ROL", "RPM", "RRX", "SSB", "SUI", "TECH", "TFX",
+        "TPR", "TRU", "UDR", "VNO", "VOYA", "VVV", "WAL", "WEX", "ZBH",
     }
     assert set(missing["JP"]) == {"8303", "8377"}
     assert set(ingest["no_bars"]["US"]) == {"SNDK", "CEG", "HOLX"}
