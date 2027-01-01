@@ -50,7 +50,7 @@ def test_published_nov20_snapshot_matches_the_computed_result():
 
 def test_published_latest_is_the_local_price_snapshot():
     latest = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
-    dated = json.loads((DATA / "snapshot-2026-12-30.json").read_text(encoding="utf-8"))
+    dated = json.loads((DATA / "snapshot-us-2026-12-31-jp-2026-12-30.json").read_text(encoding="utf-8"))
     prior_session = json.loads((DATA / "snapshot-2026-12-07.json").read_text(encoding="utf-8"))
     earlier_session = json.loads((DATA / "snapshot-2026-12-04.json").read_text(encoding="utf-8"))
     prior_published = json.loads((DATA / "snapshot-us-2026-11-30-jp-2026-12-01.json").read_text(encoding="utf-8"))
@@ -61,8 +61,8 @@ def test_published_latest_is_the_local_price_snapshot():
     notice = json.loads((DATA / "publication.json").read_text(encoding="utf-8"))
     prior = json.loads((DATA / "snapshot-2026-11-20.json").read_text(encoding="utf-8"))
     assert latest == dated
-    assert latest["snapshot_id"] == "d0a0023b32f75495"
-    assert latest["diff"]["baseline_id"] == "2927039e38a981c2"
+    assert latest["snapshot_id"] == "9536d2ab2a8c5826"
+    assert latest["diff"]["baseline_id"] == "d0a0023b32f75495"
     assert prior_session["snapshot_id"] == "c7250321e1ee1f10"
     assert prior_session["markets"]["US"]["as_of"] == "2026-12-07"
     assert prior_session["markets"]["JP"]["as_of"] == "2026-12-07"
@@ -90,48 +90,53 @@ def test_published_latest_is_the_local_price_snapshot():
     assert prior_local["snapshot_id"] == "b10aaf00a207ce76"
     assert prior_local["markets"]["US"]["as_of"] == "2026-11-25"
     assert prior_local["markets"]["JP"]["as_of"] == "2026-11-26"
-    assert latest["generated_at"] == "2026-12-31T00:00:00+00:00"
+    assert latest["generated_at"] == "2027-01-01T00:00:00+00:00"
     assert latest["semantics_version"] == "2026-11-26.index.1.jp-yen"
     assert latest["mode"] == "real"
     assert latest["demo_disclaimer"] is None
-    assert latest["markets"]["US"]["as_of"] == "2026-12-30"
+    assert latest["markets"]["US"]["as_of"] == "2026-12-31"
     assert latest["markets"]["JP"]["as_of"] == "2026-12-30"
-    assert latest["markets"]["US"]["eligible_stocks"] == 975
+    assert latest["markets"]["US"]["eligible_stocks"] == 962
     assert latest["markets"]["JP"]["eligible_stocks"] == 499
     assert latest["config"]["cohort_thresholds"]["US"]["enabled"] is False
     assert latest["config"]["cohort_thresholds"]["JP"]["enabled"] is False
-    assert symbols(latest, "adx", "US") == ["GEN", "OKTA", "RBRK", "VRSN"]
+    assert symbols(latest, "adx", "US") == ["RBRK"]
     assert symbols(latest, "pullback", "US") == [
-        "RBRK", "S", "OKTA", "FTNT", "SAIL", "NET", "PANW", "AKAM",
-        "RBLX", "CSCO", "P", "LSCC", "BAH", "CHTR", "FFIV", "MOD",
+        "RBRK", "S", "FTNT", "NET", "SAIL", "PANW", "AKAM", "RBLX",
+        "CSCO", "LSCC", "P", "BAH", "NTAP", "FFIV", "MOD",
     ]
-    assert symbols(latest, "squeeze", "US") == ["EW"]
+    assert symbols(latest, "squeeze", "US") == []
     assert symbols(latest, "turtle", "US") == [
-        "AAOI", "AMAT", "BBWI", "CART", "CBSH", "CDNS", "CHD", "CNM", "CROX", "CTVA",
-        "DHI", "EBAY", "FHB", "FICO", "FND", "HAS", "HL", "LEN", "M", "PHM",
-        "PPLI", "PVH", "QGEN", "RVMD", "SMG", "TAP", "TFSL", "TTC", "ULTA", "VKTX",
-        "VYLR", "YETI", "Z", "ZG",
+        "ABNB", "BF-B", "BKNG", "BLDR", "BROS", "CARR", "CRM", "EXPE", "FBIN", "FIG",
+        "H", "HAYW", "HD", "HST", "IFF", "JAZZ", "JHX", "KRC", "LAZ", "LII",
+        "LINE", "LOW", "LPX", "LW", "LYV", "MAS", "PB", "PKG", "PNR", "QXO",
+        "RBA", "RCL", "REG", "RL", "RPM", "SITE", "STE", "TGT", "TT", "VFC",
+        "VIK", "VRTX", "VVV", "WPC", "WSO", "WY", "WYNN", "XYZ",
     ]
-    assert symbols(latest, "weak", "US") == ["AXSM", "FIGR", "FND", "FORM", "MKSI", "QXO", "TTD", "Z", "ZG"]
-    assert symbols(latest, "young", "US") == []
+    assert symbols(latest, "weak", "US") == [
+        "AXSM", "COHR", "FIGR", "FND", "FORM", "KLAC", "LII", "MGM", "MKSI", "QXO",
+        "TTD", "Z", "ZG",
+    ]
+    assert symbols(latest, "young", "US") == ["RBRK", "S"]
     assert symbols(latest, "adx", "JP") == ["3197", "8001", "8802"]
     assert symbols(latest, "pullback", "JP") == ["3697", "3132", "6701"]
     assert symbols(latest, "squeeze", "JP") == []
     assert symbols(latest, "turtle", "JP") == []
     assert symbols(latest, "weak", "JP") == []
     assert symbols(latest, "young", "JP") == ["2871"]
-    assert latest["scans"]["squeeze"]["markets"]["US"]["counts"]["matches"] == 1
-    assert latest["scans"]["squeeze"]["markets"]["US"]["counts"]["no_match"] == 974
+    assert latest["scans"]["squeeze"]["markets"]["US"]["counts"]["matches"] == 0
+    assert latest["scans"]["squeeze"]["markets"]["US"]["counts"]["no_match"] == 962
     assert latest["scans"]["squeeze"]["markets"]["US"]["counts"]["insufficient_warmup"] == 0
-    assert latest["scans"]["weak"]["markets"]["US"]["counts"]["matches"] == 9
-    assert latest["scans"]["weak"]["markets"]["US"]["counts"]["no_match"] == 964
-    assert latest["scans"]["adx"]["markets"]["US"]["counts"]["no_match"] == 970
+    assert latest["scans"]["weak"]["markets"]["US"]["counts"]["matches"] == 13
+    assert latest["scans"]["weak"]["markets"]["US"]["counts"]["no_match"] == 947
+    assert latest["scans"]["weak"]["markets"]["US"]["counts"]["insufficient_warmup"] == 2
+    assert latest["scans"]["adx"]["markets"]["US"]["counts"]["no_match"] == 960
     assert latest["scans"]["adx"]["markets"]["US"]["counts"]["insufficient_warmup"] == 1
-    assert latest["scans"]["pullback"]["markets"]["US"]["counts"]["no_match"] == 958
+    assert latest["scans"]["pullback"]["markets"]["US"]["counts"]["no_match"] == 946
     assert latest["scans"]["pullback"]["markets"]["US"]["counts"]["insufficient_warmup"] == 1
-    assert latest["scans"]["turtle"]["markets"]["US"]["counts"]["no_match"] == 941
+    assert latest["scans"]["turtle"]["markets"]["US"]["counts"]["no_match"] == 914
     assert latest["scans"]["turtle"]["markets"]["US"]["counts"]["insufficient_warmup"] == 0
-    assert latest["scans"]["young"]["markets"]["US"]["counts"]["no_match"] == 975
+    assert latest["scans"]["young"]["markets"]["US"]["counts"]["no_match"] == 960
     assert latest["scans"]["young"]["markets"]["US"]["counts"]["insufficient_warmup"] == 0
     assert latest["scans"]["adx"]["markets"]["JP"]["counts"]["no_match"] == 496
     assert latest["scans"]["adx"]["markets"]["JP"]["counts"]["insufficient_warmup"] == 0
@@ -146,11 +151,12 @@ def test_published_latest_is_the_local_price_snapshot():
     assert latest["scans"]["young"]["markets"]["JP"]["counts"]["no_match"] == 498
     assert latest["scans"]["young"]["markets"]["JP"]["counts"]["insufficient_warmup"] == 0
     held_out = {
-        "AES", "AGO", "AN", "AZO", "BEPC", "BMNR", "CACI", "CHH", "EGP", "EPAM",
-        "ETSY", "EVR", "GTES", "HEI-A", "HOLX", "HXL", "IFF", "IRDM", "KMX", "MGM",
-        "MKTX", "MSGR", "NSC", "NVR", "OC", "OGN", "OMF", "PAG", "PAYC", "PRI",
-        "R", "RHI", "SITE", "SRE", "SSD", "STAG", "TECH", "THO", "TOL", "UHAL",
-        "UHAL-B", "VNO", "VOYA", "WAL", "WHR", "WMS",
+        "AES", "AGCO", "AMG", "ARW", "ATI", "AXTA", "BEPC", "BG", "BLSH", "BMNR",
+        "C", "CACI", "CAVA", "CMG", "CR", "DRI", "EME", "ESS", "ETSY", "FLS",
+        "FR", "HII", "HOLX", "HR", "HUBB", "HXL", "IEX", "INGM", "IRDM", "ITT",
+        "J", "KMI", "LEN-B", "LOAR", "MKTX", "MLI", "MSA", "MTDR", "NFG", "OGN",
+        "OSK", "PAYC", "PR", "PRU", "RAL", "RNG", "RRC", "SNA", "SNX", "SOLV",
+        "TDG", "TDY", "TECH", "THG", "UI", "ULS", "VIRT", "VNT", "WRB",
         "8303", "8377",
     }
     for scan in latest["scans"].values():
@@ -163,9 +169,9 @@ def test_published_latest_is_the_local_price_snapshot():
                 assert row["market_cap"] in (None, "")
                 assert not row.get("data_notice")
     assert notice["snapshot_id"] == latest["snapshot_id"]
-    assert notice["sessions"] == {"US": "2026-12-30", "JP": "2026-12-30"}
-    assert notice["title"] == "已公布 2026-12-30"
-    assert "美國數據日期 2026-12-30" in notice["body"]
+    assert notice["sessions"] == {"US": "2026-12-31", "JP": "2026-12-30"}
+    assert notice["title"] == "已公布 美國 2026-12-31、日本 2026-12-30"
+    assert "美國數據日期 2026-12-31" in notice["body"]
     assert "日本數據日期 2026-12-30" in notice["body"]
     for market in ("US", "JP"):
         for scan_id in ("adx", "pullback", "squeeze", "turtle", "weak", "young"):

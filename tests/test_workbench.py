@@ -123,25 +123,28 @@ def test_published_latest_candles_cover_every_candidate():
     public = Path(__file__).resolve().parents[1] / "web/public/data"
     snapshot = json.loads((public / "latest.json").read_text(encoding="utf-8"))
     version = snapshot["snapshot_id"]
-    assert version == "d0a0023b32f75495"
+    assert version == "9536d2ab2a8c5826"
     records = candidates(snapshot)
     signals = json.loads((public / "workbench" / version / "signals.json").read_text(encoding="utf-8"))
     assert signals["snapshot_id"] == version
-    assert len(records) == len(signals["signals"]) == 66
+    assert len(records) == len(signals["signals"]) == 81
     us_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "US").glob("*.json"))
     jp_files = sorted(path.name for path in (public / "workbench" / version / "charts" / "JP").glob("*.json"))
-    assert len(us_files) == 59
+    assert len(us_files) == 74
     assert us_files == [
-        "AAOI.json", "AKAM.json", "AMAT.json", "AXSM.json", "BAH.json", "BBWI.json",
-        "CART.json", "CBSH.json", "CDNS.json", "CHD.json", "CHTR.json", "CNM.json",
-        "CROX.json", "CSCO.json", "CTVA.json", "DHI.json", "EBAY.json", "EW.json",
-        "FFIV.json", "FHB.json", "FICO.json", "FIGR.json", "FND.json", "FORM.json",
-        "FTNT.json", "GEN.json", "HAS.json", "HL.json", "LEN.json", "LSCC.json",
-        "M.json", "MKSI.json", "MOD.json", "NET.json", "OKTA.json", "P.json",
-        "PANW.json", "PHM.json", "PPLI.json", "PVH.json", "QGEN.json", "QXO.json",
-        "RBLX.json", "RBRK.json", "RVMD.json", "S.json", "SAIL.json", "SMG.json",
-        "TAP.json", "TFSL.json", "TTC.json", "TTD.json", "ULTA.json", "VKTX.json",
-        "VRSN.json", "VYLR.json", "YETI.json", "Z.json", "ZG.json",
+        "ABNB.json", "AKAM.json", "AXSM.json", "BAH.json", "BF-B.json", "BKNG.json",
+        "BLDR.json", "BROS.json", "CARR.json", "COHR.json", "CRM.json", "CSCO.json",
+        "EXPE.json", "FBIN.json", "FFIV.json", "FIG.json", "FIGR.json", "FND.json",
+        "FORM.json", "FTNT.json", "H.json", "HAYW.json", "HD.json", "HST.json",
+        "IFF.json", "JAZZ.json", "JHX.json", "KLAC.json", "KRC.json", "LAZ.json",
+        "LII.json", "LINE.json", "LOW.json", "LPX.json", "LSCC.json", "LW.json",
+        "LYV.json", "MAS.json", "MGM.json", "MKSI.json", "MOD.json", "NET.json",
+        "NTAP.json", "P.json", "PANW.json", "PB.json", "PKG.json", "PNR.json",
+        "QXO.json", "RBA.json", "RBLX.json", "RBRK.json", "RCL.json", "REG.json",
+        "RL.json", "RPM.json", "S.json", "SAIL.json", "SITE.json", "STE.json",
+        "TGT.json", "TT.json", "TTD.json", "VFC.json", "VIK.json", "VRTX.json",
+        "VVV.json", "WPC.json", "WSO.json", "WY.json", "WYNN.json", "XYZ.json",
+        "Z.json", "ZG.json",
     ]
     assert len(jp_files) == 7
     assert jp_files == [
